@@ -1,0 +1,69 @@
+# Generado por /precommit-setup (kit estilo Kiro) para FX Forward QA Workbench.
+# Al hacer commit revisa secretos, formato, lint, tipos, rama protegida y specs;
+# al validar mensaje exige Conventional Commits; al hacer push ejecuta Pytest.
+# Instalar en el repo: pre-commit install
+# Actualizar versiones: pre-commit autoupdate (revisa el diff antes de aceptarlo)
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+default_stages: [pre-commit]  # cada hook corre una vez; commit-msg y pre-push declaran su etapa
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: ^(\.kiro/(tools|ci)/|docs/architecture/(svg/.*\.svg|.*\.drawio)$)
+      - id: end-of-file-fixer
+        exclude: ^(\.kiro/(tools|ci)/|docs/architecture/(svg/.*\.svg|.*\.drawio)$)
+      - id: check-yaml
+        args: [--allow-multiple-documents]
+      - id: check-json
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+      - id: detect-private-key
+      - id: no-commit-to-branch  # U-1: main solo recibe cambios por Pull Request
+        args: [--branch, main]
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.4.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+        args: [feat, fix, refactor, test, docs, chore, ci, perf]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.1
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+        exclude: ^\.kiro/(tools|ci)/
+      - id: ruff-format
+        exclude: ^\.kiro/(tools|ci)/
+
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy (chequeo de tipos estático en src/fxqa)
+        entry: "bash -c 'if [ -x .venv/bin/mypy ]; then .venv/bin/mypy src/fxqa; elif command -v mypy >/dev/null; then mypy src/fxqa; else echo \"mypy no instalado aún en .venv (instalar en Fase 1)\"; exit 1; fi'"
+        language: system
+        pass_filenames: false
+        files: ^src/fxqa/.*\.py$
+
+      - id: kiro-spec-lint
+        name: kiro spec lint (trazabilidad de las specs en stage)
+        entry: "bash -c 'command -v kspec >/dev/null || { echo \"kspec no instalado, se omite\"; exit 0; }; kspec lint --staged'"
+        language: system
+        pass_filenames: false
+        files: ^\.kiro/specs/
+
+      - id: pytest-pre-push
+        name: pytest (suite de pruebas local antes de push)
+        entry: "bash -c 'if [ ! -d tests ]; then echo \"Sin carpeta tests/ todavía (Fase 0) - se omite pytest en pre-push\"; exit 0; fi; .venv/bin/pytest -q'"
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
