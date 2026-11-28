@@ -18,12 +18,12 @@ flowchart TB
     subgraph domain["Domain Layer (src/fxqa/domain/) — Solo stdlib Python"]
         models["models.py\nDataclasses y Enums\n(Trade, Execution, Defect)"]
         rules["rules.py\nReglas BR-01..BR-10\nPASS / FAIL / INVALID"]
-        cashflow["cashflow.py\nCashflowCalculator en Decimal\n(P-1 monedas · P-2 redondeo)"]
-        ports["ports.py (propuesto)\nContratos Protocol de repositorio\n(solo typing + models)"]
+        cashflow["cashflow.py\nCashflowCalculator en Decimal\n(5 divisas 2 dec · ROUND_HALF_UP)"]
+        ports["ports.py\nContratos Protocol de repositorio\n(solo typing + models)"]
     end
 
     subgraph infrastructure["Infrastructure Layer (src/fxqa/repositories/)"]
-        repo["json_repository.py\nPersistencia atómica JSON\n(T-3 serialización · T-4 corrupción)"]
+        repo["json_repository.py\nPersistencia atómica JSON\n(Decimal str · RepositoryCorruptionError)"]
     end
 
     subgraph storage["Sistema de archivos local"]

@@ -2,7 +2,7 @@
 
 - **Estado:** Aceptado
 - **Fecha:** 2026-11-28
-- **Decisiones relacionadas:** `R-3`, `R-4`, `.kiro/steering/tech.md` (Perfil y Stack), `.kiro/steering/product.md` (Alcance y Fuera de alcance)
+- **Decisiones relacionadas:** `R-3`, `R-4`, `R-5`, `ADR-0006`, `.kiro/steering/tech.md` (Perfil y Stack), `.kiro/steering/product.md` (Alcance y Fuera de alcance)
 
 ## Contexto
 
@@ -27,12 +27,12 @@ En el orden de las prioridades del descubrimiento (bloque 8 de `.kiro/steering/d
 
 ## Decisión
 
-El MVP de FX Forward QA Workbench se implementa exclusivamente como aplicación web local monousuario en Python 3.11 y Streamlit 1.67, sin despliegue en la nube, sin API REST, sin autenticación y sin infraestructura externa.
+El MVP de FX Forward QA Workbench se implementa exclusivamente en Python 3.11 y Streamlit 1.67 sin infraestructura cloud productiva (AWS/GCP/Azure/Kubernetes), sin API REST, sin base de datos externa y sin autenticación. La ejecución principal de desarrollo y pruebas es local; la publicación gratuita de una demo interactiva conectada a GitHub se rige por `ADR-0006`.
 
 ## Consecuencias
 
 - Se gana velocidad de entrega en P0, cero coste de operación y foco total en la calidad de las reglas financieras y pruebas automatizadas.
-- Se acepta no soportar multiusuario, autenticación ni disponibilidad 24/7 en el MVP (riesgos aceptados `R-3` y `R-4`).
+- Se acepta no soportar multiusuario, autenticación ni disponibilidad 24/7 en el MVP (riesgos aceptados `R-3`, `R-4` y `R-5`).
 - **Qué haría cambiar esta decisión:** Requisito de acceso simultáneo de múltiples analistas, integración con sistemas externos reales o paso formal a fase P2 (despliegue cloud con API REST y BD relacional).
 
 ## Referencias

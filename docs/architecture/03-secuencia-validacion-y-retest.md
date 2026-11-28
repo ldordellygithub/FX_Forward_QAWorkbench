@@ -1,7 +1,7 @@
 # 03 · Secuencia: Registro, validación de cashflow, defecto y retest
 
 **Pregunta:** ¿En qué orden se ejecutan los flujos críticos del MVP y cómo se protege la integridad de los datos y el historial?
-**Fuentes:** `.kiro/steering/product.md` (Escenario de referencia, BR-01..BR-10), `.kiro/steering/tech.md` (Flujos críticos), `docs/adr/0004-persistencia-json-atomica-e-historial-inmutable.md`.
+**Fuentes:** `.kiro/steering/product.md` (Escenario de referencia, BR-01..BR-10), `.kiro/steering/tech.md` (Flujos críticos), `docs/adr/0004-persistencia-json-atomica-e-historial-inmutable.md`, `docs/adr/0005-contrato-modelo-datos-y-ciclo-de-vida-defectos.md`.
 
 ```mermaid
 sequenceDiagram
@@ -34,7 +34,7 @@ sequenceDiagram
     alt Trade inexistente o falla BR-09 / generated inválido
         ExeSvc->>Domain: validate_execution_inputs(BR-09)
         Domain-->>ExeSvc: INVALID + explicación de regla
-        Note over ExeSvc,Repo: Política de persistencia INVALID pendiente en P-4 (nunca persiste Trade inválido)
+        Note over ExeSvc,Repo: Si el Trade existe, persiste evidencia INVALID en executions.json (0 Trade inválidos en trades.json)
         ExeSvc-->>UI: Muestra INVALID + mensaje accionable
     else Entradas y Trade válidos
         ExeSvc->>Domain: calculate_cashflow + evaluate(BR-08..BR-10) [Decimal]
@@ -45,7 +45,7 @@ sequenceDiagram
         alt Ya existe defecto OPEN o IN_PROGRESS
             DefSvc->>Repo: append_execution_id_to_defect(defect_id, execution_1)
         else No existe defecto abierto para (trade_id, rule)
-            DefSvc->>Repo: create_defect(OPEN, expected, actual, severity [P-3])
+            DefSvc->>Repo: create_defect(OPEN, expected, actual, auto_severity_editable)
         end
         ExeSvc-->>UI: Muestra FAIL / AMOUNT_MISMATCH + evidencia + defecto
     end
@@ -58,8 +58,8 @@ sequenceDiagram
     UI->>ExeSvc: run_validation(trade_id, 110000.00, 0.01)
     ExeSvc->>Domain: evaluate(BR-08..BR-10) -> diff=0.00 -> PASS
     ExeSvc->>Repo: append_execution(execution_2) [conserva execution_1 intacta]
-    Analyst->>UI: Cierra el defecto tras retest PASS (IN_PROGRESS -> RESOLVED)
+    Analyst->>UI: Cierra el defecto tras retest PASS (IN_PROGRESS -> RESOLVED; requiere PASS posterior)
     UI->>DefSvc: update_defect_status(defect_id, RESOLVED, execution_2)
     DefSvc->>Repo: save_defect(defect) [atómico]
-    DefSvc-->>UI: Defecto RESOLVED con execution_ids=[execution_1, execution_2]
+    DefSvc-->>UI: Defecto RESOLVED con execution_ids=[execution_1, execution_2] (nuevo FAIL futuro abrirá nuevo Defect)
 ```
