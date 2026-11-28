@@ -32,7 +32,9 @@
           {"context": "spec-lint"},
           {"context": "architecture"},
           {"context": "traceability"},
-          {"context": "pr-title"}
+          {"context": "pr-title"},
+          {"context": "secrets"},
+          {"context": "python-quality"}
         ]
       }
     }

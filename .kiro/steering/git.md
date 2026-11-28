@@ -25,7 +25,7 @@ Se aplican siempre. Cada una tiene un control técnico que la hace cumplir; el t
 | ID | Regla | Control |
 | --- | --- | --- |
 | U-1 | `main` siempre desplegable hacia la demo; nada se sube directo a `main` | Ruleset en `.github/rulesets/main.json` (`pull_request`, `deletion`, `non_fast_forward`) y hook `no-commit-to-branch` |
-| U-2 | Todo cambio entra por Pull Request con CI en verde | Ruleset `required_status_checks` (`spec-lint`, `architecture`, `traceability`, `pr-title`, más el job de pruebas al completar `/ci-setup`) |
+| U-2 | Todo cambio entra por Pull Request con CI en verde | Ruleset `required_status_checks` (`spec-lint`, `architecture`, `traceability`, `pr-title`, `secrets`, `python-quality`) |
 | U-3 | Commits y títulos de PR en Conventional Commits | Hook `commit-msg` y job `pr-title` |
 | U-4 | Nunca secretos, `.env`, `.venv/` ni datos financieros reales en el repositorio | `gitleaks` (pre-commit y CI), Secret Scanning nativo en repo público, `.gitignore` y `.cursorignore` |
 | U-5 | El historial de `main` no se reescribe | Ruleset `non_fast_forward` y `required_linear_history` |
@@ -69,7 +69,7 @@ Se aplican siempre. Cada una tiene un control técnico que la hace cumplir; el t
 
 - **Título:** Conventional Commits (`<tipo>(<scope>): <resumen>`); al usar **squash merge** (`squash_merge_commit_title: "PR_TITLE"`), el título se convierte en el commit definitivo de `main` y es validado por `pr-title`.
 - **Descripción:** plantilla `.github/pull_request_template.md`, rellenada con `/spec-pr` incluyendo el extracto de `kspec trace --commits <spec>`.
-- **Checks obligatorios en `.github/rulesets/main.json`:** `spec-lint`, `architecture`, `traceability`, `pr-title` *(al ejecutar `/ci-setup` se añadirá el id exacto del job de pruebas/lint/gitleaks antes de aplicar el ruleset con `kspec github apply --yes`)*.
+- **Checks obligatorios en `.github/rulesets/main.json`:** `spec-lint`, `architecture`, `traceability`, `pr-title`, `secrets`, `python-quality` (coincidencia exacta 6/6 con `.github/workflows/kiro-specs.yml`).
 - **Revisiones y merge:** autorrevisión del propietario + `code-reviewer` + `spec-verifier` en las tareas; el propietario ejecuta el squash merge con CI en verde.
 
 ## Integración con el flujo Kiro
@@ -108,4 +108,4 @@ Vive como código en `.github/repo-settings.json`, `.github/rulesets/main.json` 
 
 ## Decisiones abiertas
 
-Ninguna decisión Git/GitHub abierta pendiente (`0` abiertas). Si al completar `/ci-setup` se añade un job adicional de pruebas/seguridad, su id exacto se incorporará a `required_status_checks` en `.github/rulesets/main.json` antes de ejecutar `kspec github apply --yes`.
+Ninguna decisión Git/GitHub abierta pendiente (`0` abiertas). Los 6 checks obligatorios de `.github/rulesets/main.json` están alineados con `.github/workflows/kiro-specs.yml`.

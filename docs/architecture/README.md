@@ -1,40 +1,45 @@
 # Diagramas de arquitectura · FX Forward QA Workbench
 
-> Formato Mermaid: cada vista es un archivo `NN-<vista>.md` con un bloque ` ```mermaid `. GitHub, VS Code, Cursor y
-> Antigravity los renderizan sin dependencias gráficas. Comprueba con `kspec diagrams check`.
+> Generado por `docs/architecture/diagrams.py`. No edites este archivo ni el `.drawio` a mano: cambia el modelo y regenera.
 
-## Vistas vigentes (fase Steering)
-
-| Vista | Pregunta que responde | Archivo |
+| Vista | Pregunta que responde | Imagen |
 | --- | --- | --- |
-| 1 · Contexto | ¿Quién usa el sistema y con qué se relaciona? | [01-contexto.md](01-contexto.md) |
-| 2 · Componentes | ¿Cómo se organiza por dentro el sistema y qué dependencias están permitidas o prohibidas? | [02-componentes.md](02-componentes.md) |
-| 3 · Secuencia (Validación y Retest) | ¿En qué orden ocurren registro, cálculo de cashflow, gestión de defectos y retest sin pérdida de historial? | [03-secuencia-validacion-y-retest.md](03-secuencia-validacion-y-retest.md) |
-| 4 · Modelo conceptual | ¿Qué entidades del dominio existen y qué relaciones garantizan la trazabilidad? | [04-modelo-conceptual.md](04-modelo-conceptual.md) |
-| 5 · Despliegue y entornos | ¿Cómo corre la app en local y en la demo pública gratuita conectada a GitHub con sesiones aisladas? | [05-red-y-despliegue.md](05-red-y-despliegue.md) |
+| 1 · Contexto del sistema · C4 nivel 1 | ¿Quién usa FX Forward QA Workbench y con qué se relaciona? | [01-contexto.svg](svg/01-contexto.svg) |
+| 2 · Contenedores y modos de ejecución · C4 nivel 2 | ¿Qué piezas ejecutables existen y cómo funciona el modo dual local vs demo pública? | [02-contenedores.svg](svg/02-contenedores.svg) |
+| 3 · Despliegue, entornos y límites de confianza | ¿Dónde corre cada entorno, qué límites de confianza existen y qué riesgos se aceptan? | [03-red-y-despliegue.svg](svg/03-red-y-despliegue.svg) |
+| 4 · Componentes y regla de dependencias · C4 nivel 3 | ¿Cómo se organiza por dentro el código y qué imports están permitidos o prohibidos? | [04-componentes.svg](svg/04-componentes.svg) |
+| 5 · Secuencia · Registro, validación de cashflow, defecto y retest | ¿En qué orden ocurren los flujos críticos y cómo se garantiza el historial inmutable? | [05-secuencia-validacion-y-retest.svg](svg/05-secuencia-validacion-y-retest.svg) |
+| 6 · Modelo conceptual de datos y reglas financieras | ¿Qué entidades persiste el sistema y qué invariantes garantizan la trazabilidad? | [06-modelo-conceptual.svg](svg/06-modelo-conceptual.svg) |
+| 7 · Flujo de datos, límites de confianza y STRIDE | ¿Por dónde viajan los datos sintéticos y qué controles protegen la demo pública y el entorno local? | [07-flujo-de-datos.svg](svg/07-flujo-de-datos.svg) |
+| 8 · CI/CD · de un cambio local a la demo en main | ¿Cómo se valida un cambio en local y en GitHub Actions hasta desplegarse en la demo? | [08-ci-cd.svg](svg/08-ci-cd.svg) |
 
-## Vistas del catálogo que no aplican (o se difieren a Spec / CI)
-
-- **Contenedores (`contenedores`):** no aplica en MVP; el sistema corre como un único proceso Python/Streamlit (`ADR-0001`).
-- **Modelo físico (`modelo-fisico`):** no aplica; la persistencia es en archivos JSON, no en base de datos relacional (`ADR-0004`).
-- **Estados (`estados-defect`):** diferida a la spec de Fase 2 (Defect Management).
-- **Flujo de datos STRIDE (`flujo-de-datos`) y Ciclo de vida (`ciclo-de-vida-datos`):** no aplican en MVP; no existen datos personales (PII), datos bancarios reales ni autenticación (`R-2`, `R-5`).
-- **Eventos (`eventos`), Integraciones externas (`integraciones-externas`) y Observabilidad productiva (`observabilidad`):** no aplican; no hay colas, integraciones bancarias ni entorno productivo 24/7 (`R-4`).
-- **CI/CD (`ci-cd`):** se incorporará al completar `/ci-setup`.
-
-## Índice de ADRs
+## Decisiones de arquitectura (ADR)
 
 | ADR | Decisión | Estado |
 | --- | --- | --- |
-| [0001-aplicacion-local-python-streamlit.md](../adr/0001-aplicacion-local-python-streamlit.md) | Aplicación local monousuario en Python y Streamlit sin despliegue cloud productivo | Aceptado |
-| [0002-arquitectura-modular-dominio-puro.md](../adr/0002-arquitectura-modular-dominio-puro.md) | Arquitectura modular por capas con dominio puro libre de UI e I/O | Aceptado |
-| [0003-precision-decimal-estricta.md](../adr/0003-precision-decimal-estricta.md) | Precisión financiera estricta con Decimal y prohibición de float | Aceptado |
-| [0004-persistencia-json-atomica-e-historial-inmutable.md](../adr/0004-persistencia-json-atomica-e-historial-inmutable.md) | Persistencia JSON local con escritura atómica e historial inmutable de ejecuciones | Aceptado |
-| [0005-contrato-modelo-datos-y-ciclo-de-vida-defectos.md](../adr/0005-contrato-modelo-datos-y-ciclo-de-vida-defectos.md) | Contrato del modelo de datos, trazabilidad de defectos y ciclo de estados | Aceptado |
-| [0006-despliegue-demo-streamlit-cloud-y-aislamiento-por-sesion.md](../adr/0006-despliegue-demo-streamlit-cloud-y-aislamiento-por-sesion.md) | Publicación de demo gratuita en Streamlit Community Cloud y modo dual de persistencia por sesión | Aceptado |
+| [0001](../adr/0001-aplicacion-local-python-streamlit.md) | Aplicación local monousuario en Python y Streamlit sin despliegue cloud | Aceptado |
+| [0002](../adr/0002-arquitectura-modular-dominio-puro.md) | Arquitectura modular por capas con dominio puro libre de UI e I/O | Aceptado |
+| [0003](../adr/0003-precision-decimal-estricta.md) | Precisión financiera estricta con Decimal y prohibición de float | Aceptado |
+| [0004](../adr/0004-persistencia-json-atomica-e-historial-inmutable.md) | Persistencia JSON local con escritura atómica e historial inmutable de ejecuciones | Aceptado |
+| [0005](../adr/0005-contrato-modelo-datos-y-ciclo-de-vida-defectos.md) | Contrato del modelo de datos, trazabilidad de defectos y ciclo de estados | Aceptado |
+| [0006](../adr/0006-despliegue-demo-streamlit-cloud-y-aislamiento-por-sesion.md) | Publicación de demo gratuita en Streamlit Community Cloud y modo dual de persistencia por sesión | Aceptado |
+
+## Steering
+
+Contexto, decisiones abiertas y restricciones: [product.md](../../.kiro/steering/product.md) · [tech.md](../../.kiro/steering/tech.md) · [structure.md](../../.kiro/steering/structure.md).
+
+## Regenerar
+
+```bash
+python3 docs/architecture/diagrams.py        # modelo -> arquitectura-fx-forward-qa-workbench.drawio y README.md
+kspec diagrams export                        # arquitectura-fx-forward-qa-workbench.drawio -> svg/ (necesita draw.io Desktop)
+kspec diagrams check                         # modelo, geometría y SVG al día (también en CI)
+```
 
 ## Convenciones
 
-- Una vista por archivo, con la pregunta que responde y la fuente (steering y ADR).
-- Lo *Propuesto* o P1 se marca con línea discontinua (`-.->`) o con el texto `(propuesto)` / `(P1)`; lo *Abierto*, con su ID (`P-n`, `T-n`).
-- Si un cambio afecta a un componente o a un flujo, actualiza la vista en el mismo PR y deja `kspec diagrams check` en verde.
+- Colores C4: persona en azul oscuro, contenedor propio en azul, sistema externo en gris violeta y dispositivo en gris.
+- Lo *Propuesto* y las fases futuras van en gris discontinuo; las decisiones abiertas, en notas rojas con su ID.
+- Las vistas de infraestructura usan los iconos oficiales de AWS (biblioteca `aws4` de draw.io).
+- Los nombres de clases de las vistas de componentes son orientativos: los fija cada spec.
+- Si un cambio afecta a un componente o a un flujo, actualiza el modelo y regenera en el mismo PR.

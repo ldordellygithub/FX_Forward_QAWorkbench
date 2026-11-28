@@ -10,9 +10,9 @@ repos:
     rev: v6.0.0
     hooks:
       - id: trailing-whitespace
-        exclude: ^\.kiro/(tools|ci)/
+        exclude: ^(\.kiro/(tools|ci)/|docs/architecture/(svg/.*\.svg|.*\.drawio)$)
       - id: end-of-file-fixer
-        exclude: ^\.kiro/(tools|ci)/
+        exclude: ^(\.kiro/(tools|ci)/|docs/architecture/(svg/.*\.svg|.*\.drawio)$)
       - id: check-yaml
         args: [--allow-multiple-documents]
       - id: check-json
