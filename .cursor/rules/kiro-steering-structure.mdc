@@ -92,24 +92,25 @@ Un import que viole esta tabla es un error de diseño.
 | Archivos de datos JSON | `snake_case` plural en `data/` | `trades.json`, `executions.json`, `defects.json` |
 | Pruebas Pytest | `test_<función>_<escenario>_<resultado>` | `test_validate_cashflow_amount_mismatch_returns_fail` |
 | Variables de entorno | `UPPER_SNAKE_CASE` con prefijo `FXQA_` | `FXQA_STORAGE_MODE`, `FXQA_DATA_DIR`, `FXQA_DEFAULT_TOLERANCE` |
-| Ramas | `feature/<spec>`, `fix/<spec>`, `hotfix/<tema>` (detalle en `.kiro/steering/git.md` tras `/git-strategy`) | `feature/fundacion_proyecto` |
-| Commits | Conventional Commits con trailer `Refs: <spec>#<tarea>` | `feat(domain): implement cashflow calculator` |
-| Pull Requests | Título en Conventional Commits; una spec por PR | `feat(domain): fx trade validator and cashflow engine` |
+| Ramas | `feature/<spec>`, `fix/<spec>`, `hotfix/<tema>` (GitHub Flow; detalle en [git.md](git.md#ramas)) | `feature/fx-domain` |
+| Commits | Conventional Commits (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `ci`, `perf`) + `Refs: <spec>#<tarea>` ([git.md](git.md#commits)) | `feat(domain): implement cashflow calculator` |
+| Pull Requests | Título en Conventional Commits; 1 spec por PR; squash merge ([git.md](git.md#pull-requests)) | `feat(domain): fx trade validator and cashflow engine` |
 | ADRs | `NNNN-titulo-kebab.md` en `docs/adr/` | `0001-aplicacion-local-python-streamlit.md` |
 
 ## Reglas Git (resumen)
 
-La estrategia completa, sus motivos y los comandos se documentarán en `.kiro/steering/git.md` y `docs/guia-de-desarrollo.md` al ejecutar `/git-strategy`.
+La estrategia completa, sus motivos y los comandos están en [git.md](git.md) y [docs/guia-de-desarrollo.md](../../docs/guia-de-desarrollo.md).
 
-- `main` siempre estable: nada se sube directo a `main`; todo entra por Pull Request con pruebas y validaciones en verde.
-- Rama de trabajo actual de fundación: `feature/fundacion_proyecto`; una rama por spec a partir de la primera funcionalidad y un commit por tarea con `Refs: <spec>#<tarea>` tras confirmación del usuario.
-- Nunca commitear secretos, `.env`, `.venv/` ni datos financieros reales.
-- Prohibido usar comandos destructivos (`rm -rf`, `git reset --hard`, `git clean -fd`) sobre el repositorio.
+- `main` siempre desplegable hacia la demo (`*.streamlit.app`): nada se sube directo; todo entra por PR con CI en verde (ruleset en `.github/rulesets/main.json`).
+- GitHub Flow: una rama corta por spec desde `main`; un commit por tarea con `Refs: <spec>#<tarea>` tras confirmación; squash merge con historial lineal y borrado automático de rama.
+- Nunca commitear secretos, `.env`, `.venv/` ni datos financieros reales (`gitleaks` + Secret Scanning en repo público GitHub Free).
+- Tags SemVer al cerrar cada fase (`v0.1.0`, `v0.2.0`, `v1.0.0`) y prohibidos comandos destructivos (`rm -rf`, `git reset --hard`, `git clean -fd`).
 
 ## Decisiones de arquitectura vigentes
 
 | Decisión | Consecuencia | ADR |
 | --- | --- | --- |
+| Estrategia Git y GitHub (repo público Free, GitHub Flow, squash merge, ruleset en `main`, Dependabot + `gitleaks`, SemVer por fase) | Habilita protección de ramas, CI ilimitado y demo gratuita en Streamlit Cloud a US\$ 0/mes; historial lineal en `main` | [git.md](git.md) |
 | Aplicación Python 3.11 + Streamlit sin backend/BD productiva (sin AWS/K8s/FastAPI/React/PostgreSQL) | Entrega viable antes del 30 de noviembre de 2026 con coste US\$ 0/mes; renuncia explícita a persistencia multiusuario compartida, autenticación e infraestructura productiva (`R-3`, `R-4`, `R-5`) | [ADR-0001](../../docs/adr/0001-aplicacion-local-python-streamlit.md) |
 | Arquitectura modular por capas con dominio puro libre de UI e I/O | Permite cobertura ≥ 80 % rápida y determinista, y facilita migración futura de persistencia o UI sin reescribir reglas financieras | [ADR-0002](../../docs/adr/0002-arquitectura-modular-dominio-puro.md) |
 | Precisión financiera estricta con `Decimal` y redondeo `ROUND_HALF_UP` (prohibido `float`) | Garantiza exactitud y reproducibilidad en validaciones FX Forward; exige captura textual en UI y serialización JSON como `str` exacto (`ADR-0005`) | [ADR-0003](../../docs/adr/0003-precision-decimal-estricta.md) |
