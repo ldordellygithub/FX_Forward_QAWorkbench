@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import random
 from dataclasses import replace
 from datetime import date, datetime
 from decimal import Decimal
@@ -637,3 +638,63 @@ def test_classify_defect_severity_rejects_invalid_inputs(
     """Verifica que classify_defect_severity rechace negativos, float o no finitos."""
     with pytest.raises(InvalidDecimalInputError):
         classify_defect_severity(bad_expected, bad_diff)
+
+
+def _random_non_negative_decimal(
+    rng: random.Random, max_whole: int = 10_000_000
+) -> Decimal:
+    """Genera un Decimal no negativo determinista con 0 a 4 decimales exactos."""
+    whole = rng.randint(0, max_whole)
+    scale = rng.choice((0, 1, 2, 3, 4))
+    if scale == 0:
+        return Decimal(whole)
+    frac = rng.randint(0, (10**scale) - 1)
+    return Decimal(f"{whole}.{frac:0{scale}d}")
+
+
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:4.2",
+    "fase-1-dominio-y-persistencia:4.3",
+    "fase-1-dominio-y-persistencia:4.4",
+)
+def test_property_3_comparison_symmetry_and_tolerance_frontier() -> None:
+    """Property 3: simetría de difference y frontera exacta <= vs > tolerance (200 casos)."""
+    rng = random.Random(20261129)
+
+    for _ in range(200):
+        expected = _random_non_negative_decimal(rng)
+        generated = _random_non_negative_decimal(rng)
+        tolerance = _random_non_negative_decimal(rng, max_whole=5_000)
+
+        res_ab = evaluate_cashflow_comparison(expected, generated, tolerance)
+        res_ba = evaluate_cashflow_comparison(generated, expected, tolerance)
+
+        # Simetría exacta al intercambiar expected y generated
+        assert res_ab.difference == res_ba.difference
+        assert res_ab.status is res_ba.status
+        assert res_ab.rule_code == res_ba.rule_code
+
+        expected_q = quantize_monetary(expected)
+        generated_q = quantize_monetary(generated)
+        tolerance_q = quantize_monetary(tolerance)
+        expected_diff = quantize_monetary(abs(expected_q - generated_q))
+
+        assert res_ab.difference == expected_diff
+        if expected_diff <= tolerance_q:
+            assert res_ab.status is ExecutionStatus.PASS
+            assert res_ab.rule_code == "OK"
+        else:
+            assert res_ab.status is ExecutionStatus.FAIL
+            assert res_ab.rule_code == "AMOUNT_MISMATCH"
+
+        # Frontera exacta: tolerancia == expected_diff -> PASS; expected_diff - 0.01 -> FAIL
+        at_boundary = evaluate_cashflow_comparison(expected, generated, expected_diff)
+        assert at_boundary.status is ExecutionStatus.PASS
+        assert at_boundary.rule_code == "OK"
+
+        if expected_diff > Decimal(0):
+            below_boundary = evaluate_cashflow_comparison(
+                expected, generated, expected_diff - Decimal("0.01")
+            )
+            assert below_boundary.status is ExecutionStatus.FAIL
+            assert below_boundary.rule_code == "AMOUNT_MISMATCH"

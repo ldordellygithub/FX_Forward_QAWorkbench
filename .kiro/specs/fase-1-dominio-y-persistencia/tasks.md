@@ -18,7 +18,7 @@
   - [x] 2.3 Escribir pruebas unitarias en `tests/unit/test_models_and_ports.py` etiquetadas con `@pytest.mark.req("fase-1-dominio-y-persistencia:...")` cubriendo `1.1`..`1.5`, `NFR-1` y `NFR-3` (inmutabilidad `FrozenInstanceError`, invariantes de `ValidationExecution.__post_init__()` con UTC y nulables en `INVALID` + `raw_input`, `QADefect`, contratos `Protocol`/`RepositoryProtocol` y verificación AST de que `src/fxqa/domain/` no importa `streamlit`, `json`, `os`, `pathlib`, `services` ni `repositories`)
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, NFR-1, NFR-3_
 
-- [ ] 3. Implementar reglas contractuales `BR-01`..`BR-10`, parseo `Decimal` y clasificación de severidad
+- [x] 3. Implementar reglas contractuales `BR-01`..`BR-10`, parseo `Decimal` y clasificación de severidad
   - Construir `src/fxqa/domain/rules.py` y su suite unitaria parametrizada y basada en propiedades.
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 4.1, 4.2, 4.3, 4.4, 4.5, NFR-1, NFR-3_
   - [x] 3.1 Implementar en `src/fxqa/domain/rules.py` las constantes (`SUPPORTED_CURRENCIES`, `MONETARY_QUANT`, `DEFAULT_TOLERANCE`, `MAX_TRADE_ID_LENGTH`), `require_finite_decimal()`, `parse_decimal_input()`, `quantize_monetary()` (`Decimal("0.01")`, `ROUND_HALF_UP`) y `validate_trade()` evaluando `BR-01`..`BR-07` en orden determinista (incluyendo rechazo de `trade_id` con espacios iniciales/finales y sin mutar `FXForwardTrade`)
@@ -27,7 +27,7 @@
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, NFR-3_
   - [x] 3.3 Escribir pruebas unitarias parametrizadas en `tests/unit/test_rules.py` etiquetadas con `@pytest.mark.req("fase-1-dominio-y-persistencia:...")` cubriendo `2.1`..`2.5`, `4.1`..`4.5` y `NFR-1` (bordes `trade_id` 64 vs 65 y espacios extremos, catálogo MVP de divisas, `0`/`-1`/`NaN`/`Infinity`/`float`/`bool`, `settlement_date <= trade_date`, escenario de referencia `EUR/USD` `110000.00` vs `111000.00` → `FAIL / AMOUNT_MISMATCH` + `CRITICAL`/`HIGH`, borde `difference == tolerance` y todos los tramos de severidad incluido `expected == 0`)
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 4.1, 4.2, 4.3, 4.4, 4.5, NFR-1_
-  - [ ] 3.4 Añadir prueba basada en propiedades (generador determinista con semilla fija en Pytest, sin añadir dependencias fuera de `Req 7.1`) en `tests/unit/test_rules.py` etiquetada con `@pytest.mark.req(...)` verificando simetría de `difference` y frontera exacta `difference <= tolerance` vs `difference > tolerance` tras cuantización
+  - [x] 3.4 Añadir prueba basada en propiedades (generador determinista con semilla fija en Pytest, sin añadir dependencias fuera de `Req 7.1`) en `tests/unit/test_rules.py` etiquetada con `@pytest.mark.req(...)` verificando simetría de `difference` y frontera exacta `difference <= tolerance` vs `difference > tolerance` tras cuantización
     - _Property: 3_
     - _Requirements: 4.2, 4.3, 4.4_
 
