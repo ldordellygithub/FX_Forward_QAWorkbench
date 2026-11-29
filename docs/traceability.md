@@ -8,15 +8,15 @@ Estado: ✅ prueba etiquetada y tareas hechas · 📝 verificación manual justi
 
 | Fase | Spec | Estado | Criterios | Con prueba | Manuales | Sin verificar | Cobertura |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | [fase-1-dominio-y-persistencia](#fase-1-dominio-y-persistencia) | en curso | 37 | 2 | 0 | 35 | 5 % |
+| 1 | [fase-1-dominio-y-persistencia](#fase-1-dominio-y-persistencia) | en curso | 37 | 3 | 0 | 34 | 8 % |
 
 | Fase | Specs | Criterios verificados |
 | --- | --- | --- |
-| 1 | 1 | 2/37 (5 %) |
+| 1 | 1 | 3/37 (8 %) |
 
 ## fase-1-dominio-y-persistencia
 
-[Requisitos](../.kiro/specs/fase-1-dominio-y-persistencia/requirements.md) · [Diseño](../.kiro/specs/fase-1-dominio-y-persistencia/design.md) · [Tareas](../.kiro/specs/fase-1-dominio-y-persistencia/tasks.md) · 2/37 criterios verificados (5 %) · en curso · tareas 1/30
+[Requisitos](../.kiro/specs/fase-1-dominio-y-persistencia/requirements.md) · [Diseño](../.kiro/specs/fase-1-dominio-y-persistencia/design.md) · [Tareas](../.kiro/specs/fase-1-dominio-y-persistencia/tasks.md) · 3/37 criterios verificados (8 %) · en curso · tareas 3/30
 
 | Requisito | Criterio | Componentes | Decisiones | Tareas | Pruebas | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -49,13 +49,13 @@ Estado: ✅ prueba etiquetada y tareas hechas · 📝 verificación manual justi
 | 6 | 6.2 | `src/fxqa/repositories/json_repository.py`, `src/fxqa/domain/models.py`, `src/fxqa/domain/ports.py` | D3, D4, D5, ADR 0004, ADR 0005, ADR 0006 | 6 ○, 6.2 ○, 6.3 ○, 6.5 ○ | — | ❌ |
 | 6 | 6.3 | `src/fxqa/repositories/json_repository.py`, `src/fxqa/domain/models.py`, `src/fxqa/domain/ports.py` | D3, D4, D5, ADR 0004, ADR 0005, ADR 0006 | 6 ○, 6.2 ○, 6.3 ○, 6.4 ○ | — | ❌ |
 | 6 | 6.4 | `src/fxqa/repositories/json_repository.py`, `src/fxqa/domain/models.py`, `src/fxqa/domain/ports.py` | D3, D4, D5, ADR 0004, ADR 0005, ADR 0006 | 6 ○, 6.2 ○, 6.3 ○, 6.4 ○ | — | ❌ |
-| **7** · minimal project dependencies and strict Pytest marker config | 7.1 | `requirements.txt`, `pytest.ini`, `tests/unit/`, `tests/integration/` | ADR 0001, ADR 0002 | 1 ○, 1.1 ✓ | `tests/unit/test_project_config.py::test_quality_tools_ruff_and_mypy_are_available_in_active_env`<br>`tests/unit/test_project_config.py::test_requirements_txt_contains_only_approved_mvp_dependencies` | ⚠️ |
-| 7 | 7.2 | `requirements.txt`, `pytest.ini`, `tests/unit/`, `tests/integration/` | ADR 0001, ADR 0002 | 1 ○, 1.2 ○ | — | ❌ |
+| **7** · minimal project dependencies and strict Pytest marker config | 7.1 | `requirements.txt`, `pytest.ini`, `tests/unit/`, `tests/integration/` | ADR 0001, ADR 0002 | 1 ✓, 1.1 ✓ | `tests/unit/test_project_config.py::test_quality_tools_ruff_and_mypy_are_available_in_active_env`<br>`tests/unit/test_project_config.py::test_requirements_txt_contains_only_approved_mvp_dependencies` | ✅ |
+| 7 | 7.2 | `requirements.txt`, `pytest.ini`, `tests/unit/`, `tests/integration/` | ADR 0001, ADR 0002 | 1 ✓, 1.2 ✓ | `tests/unit/test_project_config.py::test_base_packages_are_importable_from_src_pythonpath`<br>`tests/unit/test_project_config.py::test_pytest_ini_configures_strict_markers_and_req_marker` | ✅ |
 | 7 | 7.3 | `requirements.txt`, `pytest.ini`, `tests/unit/`, `tests/integration/` | ADR 0001, ADR 0002 | 6 ○, 6.3 ○, 6.4 ○, 6.5 ○, 6.6 ○ | — | ❌ |
 | 7 | 7.4 | `requirements.txt`, `pytest.ini`, `tests/unit/`, `tests/integration/` | ADR 0001, ADR 0002 | 7 ○, 7.2 ○ | — | ❌ |
 | **NFR** · No funcionales | NFR-1 | `tests/unit/`, `tests/integration/`, `pytest.ini` | ADR 0002 | 2 ○, 2.3 ○, 3 ○, 3.3 ○, 4 ○, 4.2 ○, 6 ○, 6.3 ○ | — | ❌ |
 | NFR | NFR-2 | `src/fxqa/domain/cashflow.py`, `src/fxqa/domain/rules.py`, `src/fxqa/repositories/json_repository.py` | D2, D5, ADR 0004 | 4 ○, 4.2 ○, 6 ○, 6.3 ○, 8* ○ | — | ❌ |
-| NFR | NFR-3 | `src/fxqa/domain/`, `src/fxqa/repositories/`, `tests/unit/test_models_and_ports.py` | D1, D3, ADR 0002 | 1 ○, 1.1 ✓, 1.2 ○, 2 ○, 2.1 ○, 2.2 ○, 2.3 ○, 3 ○, 3.1 ○, 3.2 ○, 4 ○, 4.1 ○, 6 ○, 6.1 ○, 6.2 ○, 7 ○, 7.1 ○, 7.2 ○ | `tests/unit/test_project_config.py::test_quality_tools_ruff_and_mypy_are_available_in_active_env` | ⚠️ |
+| NFR | NFR-3 | `src/fxqa/domain/`, `src/fxqa/repositories/`, `tests/unit/test_models_and_ports.py` | D1, D3, ADR 0002 | 1 ✓, 1.1 ✓, 1.2 ✓, 2 ○, 2.1 ○, 2.2 ○, 2.3 ○, 3 ○, 3.1 ○, 3.2 ○, 4 ○, 4.1 ○, 6 ○, 6.1 ○, 6.2 ○, 7 ○, 7.1 ○, 7.2 ○ | `tests/unit/test_project_config.py::test_base_packages_are_importable_from_src_pythonpath`<br>`tests/unit/test_project_config.py::test_quality_tools_ruff_and_mypy_are_available_in_active_env` | ⚠️ |
 | NFR | NFR-4 | `src/fxqa/repositories/json_repository.py` | D5, ADR 0004, ADR 0006 | 6 ○, 6.1 ○, 6.3 ○ | — | ❌ |
 
 ## Pruebas huérfanas

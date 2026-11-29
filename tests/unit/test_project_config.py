@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import configparser
+import importlib
 import importlib.metadata
 import re
 import sys
@@ -11,6 +13,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 REQUIREMENTS_FILE = REPO_ROOT / "requirements.txt"
+PYTEST_INI_FILE = REPO_ROOT / "pytest.ini"
 
 APPROVED_MVP_PACKAGES = frozenset({"streamlit", "pytest", "pytest-cov", "ruff", "mypy"})
 FORBIDDEN_MVP_PACKAGES = frozenset(
@@ -78,3 +81,30 @@ def test_quality_tools_ruff_and_mypy_are_available_in_active_env() -> None:
         assert (env_bin / tool).is_file(), (
             f"Herramienta de calidad {tool!r} no encontrada en {env_bin}"
         )
+
+
+@pytest.mark.req("fase-1-dominio-y-persistencia:7.2")
+def test_pytest_ini_configures_strict_markers_and_req_marker() -> None:
+    """Verifica que pytest.ini configure --strict-markers, pythonpath y marcador req."""
+    assert PYTEST_INI_FILE.is_file(), "Debe existir pytest.ini en la raíz del repo"
+    parser = configparser.ConfigParser()
+    parser.read(PYTEST_INI_FILE, encoding="utf-8")
+
+    assert parser.has_section("pytest")
+    pytest_cfg = parser["pytest"]
+    assert pytest_cfg.get("testpaths") == "tests"
+    assert pytest_cfg.get("pythonpath") == "src"
+    assert "--strict-markers" in pytest_cfg.get("addopts", "").split()
+    markers_block = pytest_cfg.get("markers", "")
+    assert "req(ids):" in markers_block
+
+
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:7.2", "fase-1-dominio-y-persistencia:NFR-3"
+)
+def test_base_packages_are_importable_from_src_pythonpath() -> None:
+    """Verifica que los paquetes base de fxqa se importen correctamente desde src/."""
+    for module_name in ("fxqa", "fxqa.domain", "fxqa.repositories"):
+        module = importlib.import_module(module_name)
+        assert module.__file__ is not None
+        assert Path(module.__file__).resolve().is_relative_to(REPO_ROOT / "src")

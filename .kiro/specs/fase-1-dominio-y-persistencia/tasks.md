@@ -1,11 +1,11 @@
 # Implementation Plan
 
-- [ ] 1. Configurar dependencias mínimas, Pytest estricto y estructura base de paquetes
+- [x] 1. Configurar dependencias mínimas, Pytest estricto y estructura base de paquetes
   - Crear `requirements.txt`, `pytest.ini` y los archivos `__init__.py` base para `src/fxqa/` y `tests/`.
   - _Requirements: 7.1, 7.2, NFR-3_
   - [x] 1.1 Crear `requirements.txt` con las dependencias mínimas acotadas del MVP (`streamlit>=1.67.0,<2.0.0`, `pytest>=9.2.0,<10.0.0`, `pytest-cov>=7.1.0,<8.0.0`, `ruff>=0.17.1,<0.18.0`, `mypy>=1.13.0,<2.0.0`) y verificar que `.venv` dispone de todas las herramientas de calidad
     - _Requirements: 7.1, NFR-3_
-  - [ ] 1.2 Crear `pytest.ini` (`testpaths = tests`, `pythonpath = src`, `addopts = --strict-markers`, marcador `req(ids)`) y los paquetes base `src/fxqa/__init__.py`, `src/fxqa/domain/__init__.py`, `src/fxqa/repositories/__init__.py`, `tests/__init__.py`, `tests/unit/__init__.py` y `tests/integration/__init__.py`
+  - [x] 1.2 Crear `pytest.ini` (`testpaths = tests`, `pythonpath = src`, `addopts = --strict-markers`, marcador `req(ids)`) y los paquetes base `src/fxqa/__init__.py`, `src/fxqa/domain/__init__.py`, `src/fxqa/repositories/__init__.py`, `tests/__init__.py`, `tests/unit/__init__.py` y `tests/integration/__init__.py`
     - _Requirements: 7.2, NFR-3_
 
 - [ ] 2. Implementar modelos inmutables de dominio, excepciones explícitas y puertos `Protocol`
