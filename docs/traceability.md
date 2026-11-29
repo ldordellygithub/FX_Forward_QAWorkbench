@@ -16,7 +16,7 @@ Estado: ✅ prueba etiquetada y tareas hechas · 📝 verificación manual justi
 
 ## fase-1-dominio-y-persistencia
 
-[Requisitos](../.kiro/specs/fase-1-dominio-y-persistencia/requirements.md) · [Diseño](../.kiro/specs/fase-1-dominio-y-persistencia/design.md) · [Tareas](../.kiro/specs/fase-1-dominio-y-persistencia/tasks.md) · 37/37 criterios verificados (100 %) · en curso · tareas 28/30
+[Requisitos](../.kiro/specs/fase-1-dominio-y-persistencia/requirements.md) · [Diseño](../.kiro/specs/fase-1-dominio-y-persistencia/design.md) · [Tareas](../.kiro/specs/fase-1-dominio-y-persistencia/tasks.md) · 37/37 criterios verificados (100 %) · en curso · tareas 29/30
 
 | Requisito | Criterio | Componentes | Decisiones | Tareas | Pruebas | Estado |
 | --- | --- | --- | --- | --- | --- | --- |

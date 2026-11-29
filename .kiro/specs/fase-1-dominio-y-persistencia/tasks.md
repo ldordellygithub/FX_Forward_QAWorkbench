@@ -78,7 +78,7 @@
   - Probar combinaciones exhaustivas de pares del catálogo MVP con tasas de 6+ decimales y 500 registros con texto Unicode en `explanation` y `raw_input` en `tests/unit/test_cashflow.py` y `tests/integration/test_json_repository.py`.
   - _Requirements: 3.2, 5.3, NFR-2_
 
-- [ ] 9. Checkpoint: ejecutar todas las pruebas (`.venv/bin/pytest --cov=src/fxqa --cov-report=term-missing`), `ruff check`, `ruff format --check`, `mypy src/fxqa`, `kspec diagrams check`, `kspec lint fase-1-dominio-y-persistencia`, regenerar la matriz (`kspec trace`) y confirmar `kspec trace check` en verde sin tocar `data/`
+- [x] 9. Checkpoint: ejecutar todas las pruebas (`.venv/bin/pytest --cov=src/fxqa --cov-report=term-missing`), `ruff check`, `ruff format --check`, `mypy src/fxqa`, `kspec diagrams check`, `kspec lint fase-1-dominio-y-persistencia`, regenerar la matriz (`kspec trace`) y confirmar `kspec trace check` en verde sin tocar `data/`
 
 ## Execution Order
 Olas de tareas. Las tareas de una misma ola no dependen entre sí y pueden hacerse en paralelo.

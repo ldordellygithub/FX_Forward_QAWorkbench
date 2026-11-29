@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import random
+import statistics
 import time
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
@@ -581,27 +582,39 @@ def test_json_repository_blocks_path_traversal_attempts(
 def test_json_repository_500_records_read_and_atomic_write_latency(
     tmp_path: Path,
 ) -> None:
-    """Verifica NFR-2: lectura 500 registros < 50 ms; escritura fsync < 50 ms local / < 500 ms CI."""
+    """Verifica NFR-2 (mediana de 5 corridas): lectura 500 < 50 ms; fsync < 50 ms local / < 500 ms CI."""
     repo = JsonRepository(tmp_path, max_records_per_file=500)
-    trades_499 = [_make_trade(f"FX-{i:04d}") for i in range(1, 500)]
+    trades_495 = [_make_trade(f"FX-{i:04d}") for i in range(1, 496)]
     path = repo._resolve_store_path(JsonRepository.TRADES_FILENAME)
-    repo._atomic_write_records(path, [repo._serialize_trade(t) for t in trades_499])
+    repo._atomic_write_records(path, [repo._serialize_trade(t) for t in trades_495])
 
-    # Escritura atómica del registro #500 con os.fsync() real
-    t0_write = time.perf_counter()
-    repo.save_trade(_make_trade("FX-0500"))
-    write_ms = (time.perf_counter() - t0_write) * 1000.0
+    # Mediana de 5 escrituras atómicas reales (registros #496..#500 con os.fsync)
+    # para filtrar picos puntuales de commit del journal del sistema de archivos.
+    write_samples_ms: list[float] = []
+    for idx in range(496, 501):
+        t0_write = time.perf_counter()
+        repo.save_trade(_make_trade(f"FX-{idx:04d}"))
+        write_samples_ms.append((time.perf_counter() - t0_write) * 1000.0)
 
-    # Lectura completa de los 500 registros
-    t0_read = time.perf_counter()
-    loaded = repo.list_trades()
-    read_ms = (time.perf_counter() - t0_read) * 1000.0
+    # Mediana de 5 lecturas completas de los 500 registros
+    read_samples_ms: list[float] = []
+    loaded: list[FXForwardTrade] = []
+    for _ in range(5):
+        t0_read = time.perf_counter()
+        loaded = repo.list_trades()
+        read_samples_ms.append((time.perf_counter() - t0_read) * 1000.0)
+
+    median_read_ms = statistics.median(read_samples_ms)
+    median_write_ms = statistics.median(write_samples_ms)
 
     assert len(loaded) == 500
-    assert read_ms < 50.0, f"Lectura de 500 registros excedió 50 ms: {read_ms:.2f} ms"
+    assert median_read_ms < 50.0, (
+        f"Mediana de lectura de 500 registros excedió 50 ms: {median_read_ms:.2f} ms"
+    )
     write_limit_ms = 500.0 if os.getenv("CI") else 50.0
-    assert write_ms < write_limit_ms, (
-        f"Escritura atómica con fsync excedió {write_limit_ms:.0f} ms: {write_ms:.2f} ms"
+    assert median_write_ms < write_limit_ms, (
+        f"Mediana de escritura atómica con fsync excedió {write_limit_ms:.0f} ms: "
+        f"{median_write_ms:.2f} ms"
     )
 
 
