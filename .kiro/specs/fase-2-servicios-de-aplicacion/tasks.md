@@ -1,11 +1,11 @@
 # Implementation Plan
 
-- [ ] 1. Extensiones retrocompatibles del dominio, puertos y `JsonRepository`
+- [x] 1. Extensiones retrocompatibles del dominio, puertos y `JsonRepository`
   - Incorporar excepciones de aplicación/dominio, metadatos opcionales en `QADefect`, constantes de longitud, puerto segregado `ResettableRepository` y soporte retrocompatible en `JsonRepository` sin romper ninguna prueba de Fase 1.
   - _Requirements: 3.1, 4.1, 4.2, 5.3, 5.4, 5.5, 6.4, 7.3, NFR-3, NFR-4_
   - [x] 1.1 Extender `src/fxqa/domain/` (`models.py`, `rules.py`, `ports.py`, `__init__.py`) con `TradeNotFoundError`, `DefectNotFoundError`, `InvalidDefectTransitionError`, `DefectValidationError`, campos opcionales de `QADefect` (`description = ""`, `created_at = None`, `updated_at = None`, `__post_init__` y `@property difference` cuantizado a `0.01`), constantes `MAX_RAW_INPUT_LENGTH = 500` / `MAX_DESCRIPTION_LENGTH = 500` y protocolo `ResettableRepository`
     - _Requirements: 3.1, 4.1, 5.3, 5.4, 5.5, 6.4, NFR-3, NFR-4_
-  - [ ] 1.2 Actualizar `src/fxqa/repositories/json_repository.py` con serialización/deserialización retrocompatible de los nuevos campos de `QADefect` (traduciendo `DefectValidationError` a `RepositoryCorruptionError`) e implementar `clear_all()` atómico por archivo individual (`R-1`), con pruebas de integración en `tmp_path` (`@pytest.mark.req`)
+  - [x] 1.2 Actualizar `src/fxqa/repositories/json_repository.py` con serialización/deserialización retrocompatible de los nuevos campos de `QADefect` (traduciendo `DefectValidationError` a `RepositoryCorruptionError`) e implementar `clear_all()` atómico por archivo individual (`R-1`), con pruebas de integración en `tmp_path` (`@pytest.mark.req`)
     - _Requirements: 4.1, 4.2, 5.4, 5.5, 6.4, 7.3, NFR-3, NFR-4_
 
 - [ ] 2. Implementar `ValidationService` y su suite de pruebas unitarias

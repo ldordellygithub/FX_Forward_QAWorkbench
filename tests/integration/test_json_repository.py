@@ -36,6 +36,7 @@ from fxqa.domain import (
     QADefect,
     RepositoryCorruptionError,
     RepositoryProtocol,
+    ResettableRepository,
     StorageLimitExceededError,
     TradeSnapshot,
     ValidationExecution,
@@ -902,3 +903,167 @@ def test_json_repository_rejects_non_finite_or_float_decimals_on_execution_and_d
     with pytest.raises(InvalidDecimalInputError):
         repo.save_defect(bad_defect)
     assert not (tmp_path / JsonRepository.DEFECTS_FILENAME).exists()
+
+
+@pytest.mark.req(
+    "fase-2-servicios-de-aplicacion:4.1",
+    "fase-2-servicios-de-aplicacion:4.2",
+    "fase-2-servicios-de-aplicacion:5.4",
+    "fase-2-servicios-de-aplicacion:7.3",
+    "fase-2-servicios-de-aplicacion:NFR-3",
+)
+def test_json_repository_defect_metadata_roundtrip_and_phase1_backward_compat(
+    tmp_path: Path,
+) -> None:
+    """Verifica round-trip de description/created_at/updated_at y lectura de JSON estilo Fase 1."""
+    before_data = _snapshot_data_dir()
+    repo = JsonRepository(tmp_path)
+
+    created_utc = datetime(2026, 11, 29, 13, 0, 0, tzinfo=UTC)
+    updated_utc = datetime(2026, 11, 29, 13, 5, 0, tzinfo=UTC)
+    defect = QADefect(
+        defect_id="",
+        trade_id="FX-EURUSD-0001",
+        rule_code="AMOUNT_MISMATCH",
+        initial_execution_id="EXE-0001",
+        latest_execution_id="EXE-0002",
+        execution_ids=("EXE-0001", "EXE-0002"),
+        expected_amount=Decimal("110000.00"),
+        actual_amount=Decimal("111000.00"),
+        severity=DefectSeverity.CRITICAL,
+        priority=DefectPriority.HIGH,
+        status=DefectStatus.IN_PROGRESS,
+        description="Desviación de 1000.00 USD bajo investigación.",
+        created_at=created_utc,
+        updated_at=updated_utc,
+    )
+    saved = repo.save_defect(defect)
+    reloaded = repo.get_defect(saved.defect_id)
+
+    assert reloaded == saved
+    assert reloaded is not None
+    assert reloaded.description == "Desviación de 1000.00 USD bajo investigación."
+    assert reloaded.created_at == created_utc
+    assert reloaded.updated_at == updated_utc
+    assert reloaded.difference == Decimal("1000.00")
+
+    raw_json = json.loads(
+        (tmp_path / JsonRepository.DEFECTS_FILENAME).read_text(encoding="utf-8")
+    )
+    assert raw_json[0]["created_at"].endswith("Z")
+    assert raw_json[0]["updated_at"].endswith("Z")
+
+    # Retrocompatibilidad: archivo defects.json de Fase 1 (solo 11 campos)
+    legacy_dir = tmp_path / "legacy_phase1"
+    legacy_dir.mkdir()
+    legacy_record = {
+        "defect_id": "DEF-0001",
+        "trade_id": "FX-LEGACY-001",
+        "rule_code": "AMOUNT_MISMATCH",
+        "initial_execution_id": "EXE-0001",
+        "latest_execution_id": "EXE-0001",
+        "execution_ids": ["EXE-0001"],
+        "expected_amount": "110000.00",
+        "actual_amount": "111000.00",
+        "severity": "CRITICAL",
+        "priority": "HIGH",
+        "status": "OPEN",
+    }
+    (legacy_dir / JsonRepository.DEFECTS_FILENAME).write_text(
+        json.dumps([legacy_record]), encoding="utf-8"
+    )
+    legacy_repo = JsonRepository(legacy_dir)
+    loaded_legacy = legacy_repo.get_defect("DEF-0001")
+    assert loaded_legacy is not None
+    assert loaded_legacy.description == ""
+    assert loaded_legacy.created_at is None
+    assert loaded_legacy.updated_at is None
+    assert loaded_legacy.difference == Decimal("1000.00")
+    assert _snapshot_data_dir() == before_data
+
+
+@pytest.mark.parametrize(
+    "corrupt_patch",
+    [
+        {"description": "X" * 501},
+        {"description": 999},
+        {"created_at": "2026-11-29T08:00:00-05:00"},
+        {"updated_at": "not-a-timestamp"},
+    ],
+)
+@pytest.mark.req(
+    "fase-2-servicios-de-aplicacion:5.5",
+    "fase-2-servicios-de-aplicacion:7.3",
+    "fase-2-servicios-de-aplicacion:NFR-4",
+)
+def test_json_repository_translates_invalid_defect_metadata_to_corruption_error(
+    tmp_path: Path,
+    corrupt_patch: dict[str, Any],
+) -> None:
+    """Verifica que metadata corrupta en defects.json lance RepositoryCorruptionError sin sobrescribir."""
+    base_record: dict[str, Any] = {
+        "defect_id": "DEF-0001",
+        "trade_id": "FX-EURUSD-0001",
+        "rule_code": "AMOUNT_MISMATCH",
+        "initial_execution_id": "EXE-0001",
+        "latest_execution_id": "EXE-0001",
+        "execution_ids": ["EXE-0001"],
+        "expected_amount": "110000.00",
+        "actual_amount": "111000.00",
+        "severity": "CRITICAL",
+        "priority": "HIGH",
+        "status": "OPEN",
+        "description": "",
+        "created_at": None,
+        "updated_at": None,
+    }
+    base_record.update(corrupt_patch)
+    defects_path = tmp_path / JsonRepository.DEFECTS_FILENAME
+    raw_content = json.dumps([base_record])
+    defects_path.write_text(raw_content, encoding="utf-8")
+
+    repo = JsonRepository(tmp_path)
+    with pytest.raises(RepositoryCorruptionError):
+        repo.list_defects()
+    assert defects_path.read_text(encoding="utf-8") == raw_content
+
+
+@pytest.mark.req(
+    "fase-2-servicios-de-aplicacion:6.4",
+    "fase-2-servicios-de-aplicacion:7.3",
+    "fase-2-servicios-de-aplicacion:NFR-3",
+)
+def test_json_repository_clear_all_implements_resettable_protocol_atomically(
+    tmp_path: Path,
+) -> None:
+    """Verifica que clear_all vacía trades/executions/defects sin .tmp residuales ni tocar data/."""
+    before_data = _snapshot_data_dir()
+    repo = JsonRepository(tmp_path)
+    assert isinstance(repo, FXQARepository)
+    assert isinstance(repo, ResettableRepository)
+
+    repo.save_trade(_make_trade("FX-CLEAR-001"))
+    repo.append_execution(_make_execution(trade_id="FX-CLEAR-001"))
+    repo.save_defect(_make_defect(trade_id="FX-CLEAR-001"))
+
+    assert len(repo.list_trades()) == 1
+    assert len(repo.list_executions()) == 1
+    assert len(repo.list_defects()) == 1
+
+    repo.clear_all()
+
+    assert repo.list_trades() == []
+    assert repo.list_executions() == []
+    assert repo.list_defects() == []
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        JsonRepository.DEFECTS_FILENAME,
+        JsonRepository.EXECUTIONS_FILENAME,
+        JsonRepository.TRADES_FILENAME,
+    ]
+
+    # Tras clear_all los consecutivos vuelven limpiamente a EXE-0001 / DEF-0001
+    exe = repo.append_execution(_make_execution(trade_id="FX-CLEAR-002"))
+    defect = repo.save_defect(_make_defect(trade_id="FX-CLEAR-002"))
+    assert exe.execution_id == "EXE-0001"
+    assert defect.defect_id == "DEF-0001"
+    assert _snapshot_data_dir() == before_data
