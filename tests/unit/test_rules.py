@@ -1,4 +1,4 @@
-"""Pruebas unitarias para reglas financieras BR-01..BR-07 y parseo estricto Decimal."""
+"""Pruebas unitarias para reglas financieras BR-01..BR-10, parseo Decimal y severidad."""
 
 from __future__ import annotations
 
@@ -43,7 +43,9 @@ def _valid_trade(**overrides: Any) -> FXForwardTrade:
     return replace(base, **overrides)
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:2.5")
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:2.5", "fase-1-dominio-y-persistencia:NFR-1"
+)
 def test_domain_constants_and_decimal_helpers_work_strictly() -> None:
     """Verifica constantes del dominio, parseo Decimal estricto y redondeo ROUND_HALF_UP."""
     assert SUPPORTED_CURRENCIES == frozenset({"EUR", "USD", "GBP", "CHF", "CAD"})
@@ -58,7 +60,6 @@ def test_domain_constants_and_decimal_helpers_work_strictly() -> None:
     assert quantize_monetary(Decimal("10.004")) == Decimal("10.00")
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:2.3")
 @pytest.mark.parametrize(
     "bad_value",
     [
@@ -72,6 +73,9 @@ def test_domain_constants_and_decimal_helpers_work_strictly() -> None:
         Decimal("-Infinity"),
     ],
 )
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:2.3", "fase-1-dominio-y-persistencia:NFR-1"
+)
 def test_require_finite_decimal_rejects_non_decimal_and_non_finite(
     bad_value: Any,
 ) -> None:
@@ -80,7 +84,6 @@ def test_require_finite_decimal_rejects_non_decimal_and_non_finite(
         require_finite_decimal(bad_value, "amount")
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:2.3")
 @pytest.mark.parametrize(
     "bad_raw",
     [
@@ -96,13 +99,15 @@ def test_require_finite_decimal_rejects_non_decimal_and_non_finite(
         None,
     ],
 )
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:2.3", "fase-1-dominio-y-persistencia:NFR-1"
+)
 def test_parse_decimal_input_rejects_invalid_inputs(bad_raw: Any) -> None:
     """Verifica que parse_decimal_input rechace texto inválido, float, bool o no finitos."""
     with pytest.raises(InvalidDecimalInputError):
         parse_decimal_input(bad_raw, "input")
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:2.1")
 @pytest.mark.parametrize(
     "bad_trade_id",
     [
@@ -115,6 +120,9 @@ def test_parse_decimal_input_rejects_invalid_inputs(bad_raw: Any) -> None:
         12345,
     ],
 )
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:2.1", "fase-1-dominio-y-persistencia:NFR-1"
+)
 def test_validate_trade_rejects_invalid_trade_id_br01(bad_trade_id: Any) -> None:
     """Verifica BR-01: trade_id vacío, con espacios extremos, > 64 chars o no-str."""
     result = validate_trade(_valid_trade(trade_id=bad_trade_id))
@@ -125,8 +133,35 @@ def test_validate_trade_rejects_invalid_trade_id_br01(bad_trade_id: Any) -> None
     assert result.explanation
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:2.1")
+@pytest.mark.parametrize(
+    ("trade_id", "expected_valid", "expected_code"),
+    [
+        ("A", True, "OK"),
+        ("A" * 64, True, "OK"),
+        ("A" * 65, False, "BR-01"),
+    ],
+)
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:2.1",
+    "fase-1-dominio-y-persistencia:2.5",
+    "fase-1-dominio-y-persistencia:NFR-1",
+)
+def test_validate_trade_id_exact_length_boundaries(
+    trade_id: str,
+    expected_valid: bool,
+    expected_code: str,
+) -> None:
+    """Verifica bordes exactos de longitud de trade_id (1, 64 permitido vs 65 rechazado)."""
+    result = validate_trade(_valid_trade(trade_id=trade_id))
+
+    assert result.is_valid is expected_valid
+    assert result.rule_code == expected_code
+
+
 @pytest.mark.parametrize("bad_side", ["BUY_BASE", "LONG", "", None, 1])
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:2.1", "fase-1-dominio-y-persistencia:NFR-1"
+)
 def test_validate_trade_rejects_invalid_side_br07(bad_side: Any) -> None:
     """Verifica BR-07: solo se admiten miembros de ForwardSide (BUY_BASE / SELL_BASE)."""
     result = validate_trade(_valid_trade(side=bad_side))
@@ -137,7 +172,9 @@ def test_validate_trade_rejects_invalid_side_br07(bad_side: Any) -> None:
     assert result.explanation
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:2.2")
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:2.2", "fase-1-dominio-y-persistencia:NFR-1"
+)
 def test_validate_trade_rejects_identical_currencies_br02() -> None:
     """Verifica BR-02: base_currency y quote_currency deben ser diferentes."""
     result = validate_trade(_valid_trade(base_currency="EUR", quote_currency="EUR"))
@@ -148,7 +185,6 @@ def test_validate_trade_rejects_identical_currencies_br02() -> None:
     assert "EUR" in result.explanation
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:2.2")
 @pytest.mark.parametrize(
     ("base_ccy", "quote_ccy"),
     [
@@ -158,6 +194,9 @@ def test_validate_trade_rejects_identical_currencies_br02() -> None:
         ("EUR", "usd"),
         (123, "USD"),
     ],
+)
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:2.2", "fase-1-dominio-y-persistencia:NFR-1"
 )
 def test_validate_trade_rejects_unsupported_currency_br03(
     base_ccy: Any,
@@ -174,7 +213,35 @@ def test_validate_trade_rejects_unsupported_currency_br03(
     assert result.explanation
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:2.3")
+@pytest.mark.parametrize(
+    ("base_ccy", "quote_ccy"),
+    [
+        ("EUR", "USD"),
+        ("GBP", "USD"),
+        ("USD", "CHF"),
+        ("CHF", "CAD"),
+        ("CAD", "EUR"),
+    ],
+)
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:2.2",
+    "fase-1-dominio-y-persistencia:2.5",
+    "fase-1-dominio-y-persistencia:NFR-1",
+)
+def test_validate_trade_accepts_all_mvp_supported_currencies(
+    base_ccy: str,
+    quote_ccy: str,
+) -> None:
+    """Verifica que las 5 divisas del catálogo MVP sean aceptadas en pares distintos."""
+    result = validate_trade(
+        _valid_trade(base_currency=base_ccy, quote_currency=quote_ccy)
+    )
+
+    assert result.is_valid is True
+    assert result.status is ExecutionStatus.PASS
+    assert result.rule_code == "OK"
+
+
 @pytest.mark.parametrize(
     "bad_notional",
     [
@@ -188,6 +255,9 @@ def test_validate_trade_rejects_unsupported_currency_br03(
         True,
     ],
 )
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:2.3", "fase-1-dominio-y-persistencia:NFR-1"
+)
 def test_validate_trade_rejects_invalid_base_notional_br04(bad_notional: Any) -> None:
     """Verifica BR-04: base_notional debe ser Decimal finito > 0 (sin float)."""
     result = validate_trade(_valid_trade(base_notional=bad_notional))
@@ -198,7 +268,6 @@ def test_validate_trade_rejects_invalid_base_notional_br04(bad_notional: Any) ->
     assert result.explanation
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:2.3")
 @pytest.mark.parametrize(
     "bad_rate",
     [
@@ -210,6 +279,9 @@ def test_validate_trade_rejects_invalid_base_notional_br04(bad_notional: Any) ->
         False,
     ],
 )
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:2.3", "fase-1-dominio-y-persistencia:NFR-1"
+)
 def test_validate_trade_rejects_invalid_forward_rate_br05(bad_rate: Any) -> None:
     """Verifica BR-05: forward_rate debe ser Decimal finito > 0 (sin float)."""
     result = validate_trade(_valid_trade(forward_rate=bad_rate))
@@ -220,7 +292,6 @@ def test_validate_trade_rejects_invalid_forward_rate_br05(bad_rate: Any) -> None
     assert result.explanation
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:2.4")
 @pytest.mark.parametrize(
     ("trade_dt", "settlement_dt"),
     [
@@ -228,6 +299,9 @@ def test_validate_trade_rejects_invalid_forward_rate_br05(bad_rate: Any) -> None
         (date(2026, 11, 28), date(2026, 11, 27)),
         (datetime(2026, 11, 28, 10, 0), date(2026, 12, 28)),
     ],
+)
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:2.4", "fase-1-dominio-y-persistencia:NFR-1"
 )
 def test_validate_trade_rejects_invalid_settlement_date_br06(
     trade_dt: Any,
@@ -244,7 +318,43 @@ def test_validate_trade_rejects_invalid_settlement_date_br06(
     assert result.explanation
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:2.5")
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:2.1",
+    "fase-1-dominio-y-persistencia:2.2",
+    "fase-1-dominio-y-persistencia:2.3",
+    "fase-1-dominio-y-persistencia:2.4",
+    "fase-1-dominio-y-persistencia:NFR-1",
+)
+def test_validate_trade_evaluates_rules_in_deterministic_order() -> None:
+    """Verifica precedencia determinista BR-01 -> BR-07 cuando fallan múltiples reglas."""
+    # Fallan BR-01 y BR-02 simultáneamente -> debe reportar BR-01
+    r1 = validate_trade(
+        _valid_trade(trade_id="", base_currency="EUR", quote_currency="EUR")
+    )
+    assert r1.rule_code == "BR-01"
+
+    # Fallan BR-02 y BR-03 simultáneamente (JPY/JPY) -> debe reportar BR-02
+    r2 = validate_trade(_valid_trade(base_currency="JPY", quote_currency="JPY"))
+    assert r2.rule_code == "BR-02"
+
+    # Fallan BR-04 y BR-05 simultáneamente -> debe reportar BR-04
+    r3 = validate_trade(_valid_trade(base_notional=Decimal(0), forward_rate=Decimal(0)))
+    assert r3.rule_code == "BR-04"
+
+    # Fallan BR-06 y BR-07 simultáneamente -> debe reportar BR-06
+    r4 = validate_trade(
+        _valid_trade(
+            trade_date=date(2026, 12, 28),
+            settlement_date=date(2026, 12, 28),
+            side="BAD_SIDE",
+        )
+    )
+    assert r4.rule_code == "BR-06"
+
+
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:2.5", "fase-1-dominio-y-persistencia:NFR-1"
+)
 def test_validate_trade_approves_valid_contract_without_mutating_or_using_float() -> (
     None
 ):
@@ -280,7 +390,6 @@ def test_validate_trade_approves_valid_contract_without_mutating_or_using_float(
     assert str(trade_64.forward_rate) == "1.102555"
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:4.1")
 @pytest.mark.parametrize(
     ("expected", "generated", "tolerance", "expected_code"),
     [
@@ -295,6 +404,9 @@ def test_validate_trade_approves_valid_contract_without_mutating_or_using_float(
         (Decimal("-1.00"), Decimal("110000.00"), Decimal("0.01"), "BR-08"),
         (Decimal("NaN"), Decimal("110000.00"), Decimal("0.01"), "BR-08"),
     ],
+)
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:4.1", "fase-1-dominio-y-persistencia:NFR-1"
 )
 def test_evaluate_cashflow_comparison_invalid_inputs_return_invalid(
     expected: Any,
@@ -311,7 +423,9 @@ def test_evaluate_cashflow_comparison_invalid_inputs_return_invalid(
     assert result.explanation
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:4.2")
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:4.2", "fase-1-dominio-y-persistencia:NFR-1"
+)
 def test_evaluate_cashflow_comparison_quantizes_and_computes_abs_difference() -> None:
     """Verifica BR-10: cuantización 0.01 ROUND_HALF_UP y diferencia absoluta exacta."""
     result = evaluate_cashflow_comparison(
@@ -327,7 +441,6 @@ def test_evaluate_cashflow_comparison_quantizes_and_computes_abs_difference() ->
     assert result.rule_code == "AMOUNT_MISMATCH"
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:4.3")
 @pytest.mark.parametrize(
     ("expected", "generated", "tolerance", "expected_diff"),
     [
@@ -335,6 +448,9 @@ def test_evaluate_cashflow_comparison_quantizes_and_computes_abs_difference() ->
         (Decimal("110000.00"), Decimal("110000.01"), Decimal("0.01"), Decimal("0.01")),
         (Decimal("110000.00"), Decimal("109999.99"), Decimal("0.01"), Decimal("0.01")),
     ],
+)
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:4.3", "fase-1-dominio-y-persistencia:NFR-1"
 )
 def test_evaluate_cashflow_comparison_within_or_equal_tolerance_returns_pass(
     expected: Decimal,
@@ -351,7 +467,26 @@ def test_evaluate_cashflow_comparison_within_or_equal_tolerance_returns_pass(
     assert result.explanation
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:4.4")
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:4.3",
+    "fase-1-dominio-y-persistencia:4.4",
+    "fase-1-dominio-y-persistencia:NFR-1",
+)
+def test_evaluate_cashflow_comparison_uses_default_tolerance_0_01() -> None:
+    """Verifica que el valor por defecto de tolerance sea DEFAULT_TOLERANCE (0.01)."""
+    within = evaluate_cashflow_comparison(Decimal("110000.00"), Decimal("110000.01"))
+    exceeded = evaluate_cashflow_comparison(Decimal("110000.00"), Decimal("110000.02"))
+
+    assert within.status is ExecutionStatus.PASS
+    assert within.rule_code == "OK"
+    assert exceeded.status is ExecutionStatus.FAIL
+    assert exceeded.rule_code == "AMOUNT_MISMATCH"
+    assert exceeded.difference == Decimal("0.02")
+
+
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:4.4", "fase-1-dominio-y-persistencia:NFR-1"
+)
 def test_evaluate_cashflow_comparison_eur_usd_reference_scenario_returns_fail() -> None:
     """Verifica escenario de referencia EUR/USD: esperado 110000 vs generado 111000."""
     result = evaluate_cashflow_comparison(
@@ -366,7 +501,6 @@ def test_evaluate_cashflow_comparison_eur_usd_reference_scenario_returns_fail() 
     assert "1000.00" in result.explanation
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:4.5")
 @pytest.mark.parametrize(
     ("expected", "difference", "expected_severity", "expected_priority"),
     [
@@ -377,11 +511,25 @@ def test_evaluate_cashflow_comparison_eur_usd_reference_scenario_returns_fail() 
             DefectSeverity.CRITICAL,
             DefectPriority.HIGH,
         ),
-        # >= 5 % relativo -> CRITICAL / HIGH
+        # Frontera absoluta 999.99 vs 1000.00 (< 1 % relativo, >= 500 -> HIGH / HIGH)
+        (
+            Decimal("200000.00"),
+            Decimal("999.99"),
+            DefectSeverity.HIGH,
+            DefectPriority.HIGH,
+        ),
+        # >= 5 % relativo exacto -> CRITICAL / HIGH
         (
             Decimal("1000.00"),
             Decimal("50.00"),
             DefectSeverity.CRITICAL,
+            DefectPriority.HIGH,
+        ),
+        # Justo debajo de 5 % (4.99 %) -> HIGH / HIGH
+        (
+            Decimal("1000.00"),
+            Decimal("49.99"),
+            DefectSeverity.HIGH,
             DefectPriority.HIGH,
         ),
         # >= 500.00 absoluto -> HIGH / HIGH
@@ -391,26 +539,40 @@ def test_evaluate_cashflow_comparison_eur_usd_reference_scenario_returns_fail() 
             DefectSeverity.HIGH,
             DefectPriority.HIGH,
         ),
-        # >= 1 % relativo -> HIGH / HIGH
+        # Frontera absoluta 499.99 sobre 110000.00 (0.45 % -> MEDIUM / MEDIUM)
+        (
+            Decimal("110000.00"),
+            Decimal("499.99"),
+            DefectSeverity.MEDIUM,
+            DefectPriority.MEDIUM,
+        ),
+        # >= 1 % relativo exacto -> HIGH / HIGH
         (
             Decimal("10000.00"),
             Decimal("100.00"),
             DefectSeverity.HIGH,
             DefectPriority.HIGH,
         ),
-        # >= 0.1 % relativo -> MEDIUM / MEDIUM
+        # >= 0.1 % relativo exacto -> MEDIUM / MEDIUM
         (
             Decimal("100000.00"),
             Decimal("100.00"),
             DefectSeverity.MEDIUM,
             DefectPriority.MEDIUM,
         ),
-        # < 0.1 % relativo -> LOW / LOW
+        # < 0.1 % relativo (0.09 %) -> LOW / LOW
         (
             Decimal("100000.00"),
-            Decimal("50.00"),
+            Decimal("90.00"),
             DefectSeverity.LOW,
             DefectPriority.LOW,
+        ),
+        # Diferencia negativa se toma en valor absoluto
+        (
+            Decimal("110000.00"),
+            Decimal("-1000.00"),
+            DefectSeverity.CRITICAL,
+            DefectPriority.HIGH,
         ),
         # Borde expected == 0 (sin división por cero)
         (
@@ -439,6 +601,9 @@ def test_evaluate_cashflow_comparison_eur_usd_reference_scenario_returns_fail() 
         ),
     ],
 )
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:4.5", "fase-1-dominio-y-persistencia:NFR-1"
+)
 def test_classify_defect_severity_thresholds_and_zero_expected_edge(
     expected: Decimal,
     difference: Decimal,
@@ -452,8 +617,23 @@ def test_classify_defect_severity_thresholds_and_zero_expected_edge(
     assert priority is expected_priority
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:4.5")
-def test_classify_defect_severity_rejects_negative_expected() -> None:
-    """Verifica que classify_defect_severity rechace expected_quote_amount negativo."""
+@pytest.mark.parametrize(
+    ("bad_expected", "bad_diff"),
+    [
+        (Decimal("-1.00"), Decimal("10.00")),
+        (110000.0, Decimal("10.00")),
+        (Decimal("110000.00"), 10.0),
+        (Decimal("NaN"), Decimal("10.00")),
+        (Decimal("110000.00"), Decimal("Infinity")),
+    ],
+)
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:4.5", "fase-1-dominio-y-persistencia:NFR-1"
+)
+def test_classify_defect_severity_rejects_invalid_inputs(
+    bad_expected: Any,
+    bad_diff: Any,
+) -> None:
+    """Verifica que classify_defect_severity rechace negativos, float o no finitos."""
     with pytest.raises(InvalidDecimalInputError):
-        classify_defect_severity(Decimal("-1.00"), Decimal("10.00"))
+        classify_defect_severity(bad_expected, bad_diff)
