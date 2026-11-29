@@ -339,3 +339,32 @@ def test_property_1_cashflow_determinism_and_decimal_accuracy() -> None:
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
         assert first.expected_quote_amount == expected_q
+
+
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:3.3", "fase-1-dominio-y-persistencia:3.4"
+)
+def test_property_2_buy_base_vs_sell_base_leg_duality() -> None:
+    """Property 2: cambiar side entre BUY_BASE y SELL_BASE intercambia exactamente las patas."""
+    rng = random.Random(2026112902)
+    calculator = CashflowCalculator()
+
+    for idx in range(200):
+        base_trade = _random_valid_trade(rng, idx)
+        buy_res = calculator.calculate(replace(base_trade, side=ForwardSide.BUY_BASE))
+        sell_res = calculator.calculate(replace(base_trade, side=ForwardSide.SELL_BASE))
+
+        # Mismo expected_quote_amount e intercambio exacto de (receive <-> pay)
+        assert buy_res.expected_quote_amount == sell_res.expected_quote_amount
+        assert (buy_res.receive_currency, buy_res.receive_amount) == (
+            sell_res.pay_currency,
+            sell_res.pay_amount,
+        )
+        assert (buy_res.pay_currency, buy_res.pay_amount) == (
+            sell_res.receive_currency,
+            sell_res.receive_amount,
+        )
+        assert buy_res.receive_currency == base_trade.base_currency
+        assert buy_res.pay_currency == base_trade.quote_currency
+        assert sell_res.pay_currency == base_trade.base_currency
+        assert sell_res.receive_currency == base_trade.quote_currency

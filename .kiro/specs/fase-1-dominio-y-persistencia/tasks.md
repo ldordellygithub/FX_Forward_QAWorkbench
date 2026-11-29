@@ -31,7 +31,7 @@
     - _Property: 3_
     - _Requirements: 4.2, 4.3, 4.4_
 
-- [ ] 4. Implementar calculadora determinista de cashflow FX Forward (`src/fxqa/domain/cashflow.py`)
+- [x] 4. Implementar calculadora determinista de cashflow FX Forward (`src/fxqa/domain/cashflow.py`)
   - Calcular `expected_quote_amount` y patas `BUY_BASE`/`SELL_BASE` en `Decimal` puro sin mutar el contrato y verificar mediante pruebas unitarias y basadas en propiedades.
   - _Requirements: 2.5, 3.1, 3.2, 3.3, 3.4, 3.5, NFR-1, NFR-2, NFR-3_
   - [x] 4.1 Implementar `CashflowCalculator.calculate(trade)` y `calculate_cashflow(trade)` en `src/fxqa/domain/cashflow.py`: validar sin mutar `trade`, rechazar `float`/`bool`/`NaN`/`Infinity` con `InvalidDecimalInputError` y contratos inválidos con `InvalidTradeError`, normalizar `notional_q = quantize_monetary(trade.base_notional)`, preservar `forward_rate` exacto, calcular `expected_quote_amount = quantize_monetary(notional_q * trade.forward_rate)` y asignar patas según `ForwardSide`
@@ -41,7 +41,7 @@
   - [x] 4.3 Añadir prueba basada en propiedades (generador determinista en Pytest sin dependencias externas) en `tests/unit/test_cashflow.py` etiquetada con `@pytest.mark.req(...)` verificando determinismo, no mutación de `trade` y exactitud `Decimal` del cálculo `expected_quote_amount`
     - _Property: 1_
     - _Requirements: 2.5, 3.1, 3.2_
-  - [ ] 4.4 Añadir prueba basada en propiedades (generador determinista en Pytest sin dependencias externas) en `tests/unit/test_cashflow.py` etiquetada con `@pytest.mark.req(...)` verificando la dualidad exacta de patas `(receive_currency, receive_amount)` ↔ `(pay_currency, pay_amount)` entre `BUY_BASE` y `SELL_BASE`
+  - [x] 4.4 Añadir prueba basada en propiedades (generador determinista en Pytest sin dependencias externas) en `tests/unit/test_cashflow.py` etiquetada con `@pytest.mark.req(...)` verificando la dualidad exacta de patas `(receive_currency, receive_amount)` ↔ `(pay_currency, pay_amount)` entre `BUY_BASE` y `SELL_BASE`
     - _Property: 2_
     - _Requirements: 3.3, 3.4_
 
