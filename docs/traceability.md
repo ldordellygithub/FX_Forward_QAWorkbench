@@ -1,0 +1,65 @@
+# Matriz de trazabilidad
+
+> Generado por `kspec trace` (`.kiro/tools/kiro_trace.py generate`) a partir de las specs y de las etiquetas de las pruebas. No lo edites a mano: CI falla si no coincide con lo generado.
+
+Estado: ✅ prueba etiquetada y tareas hechas · 📝 verificación manual justificada y tareas hechas · ⚠️ falta la prueba o la tarea · ❌ sin prueba ni tarea hecha. Tareas: ✓ hecha · ○ pendiente.
+
+## Resumen
+
+| Fase | Spec | Estado | Criterios | Con prueba | Manuales | Sin verificar | Cobertura |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | [fase-1-dominio-y-persistencia](#fase-1-dominio-y-persistencia) | en curso | 37 | 2 | 0 | 35 | 5 % |
+
+| Fase | Specs | Criterios verificados |
+| --- | --- | --- |
+| 1 | 1 | 2/37 (5 %) |
+
+## fase-1-dominio-y-persistencia
+
+[Requisitos](../.kiro/specs/fase-1-dominio-y-persistencia/requirements.md) · [Diseño](../.kiro/specs/fase-1-dominio-y-persistencia/design.md) · [Tareas](../.kiro/specs/fase-1-dominio-y-persistencia/tasks.md) · 2/37 criterios verificados (5 %) · en curso · tareas 1/30
+
+| Requisito | Criterio | Componentes | Decisiones | Tareas | Pruebas | Estado |
+| --- | --- | --- | --- | --- | --- | --- |
+| **1** · immutable FX Forward domain models and repository protocols  | 1.1 | `src/fxqa/domain/models.py`, `src/fxqa/domain/ports.py` | D1, D3, D4, ADR 0002, ADR 0005 | 2 ○, 2.1 ○, 2.3 ○ | — | ❌ |
+| 1 | 1.2 | `src/fxqa/domain/models.py`, `src/fxqa/domain/ports.py` | D1, D3, D4, ADR 0002, ADR 0005 | 2 ○, 2.1 ○, 2.3 ○ | — | ❌ |
+| 1 | 1.3 | `src/fxqa/domain/models.py`, `src/fxqa/domain/ports.py` | D1, D3, D4, ADR 0002, ADR 0005 | 2 ○, 2.1 ○, 2.3 ○ | — | ❌ |
+| 1 | 1.4 | `src/fxqa/domain/models.py`, `src/fxqa/domain/ports.py` | D1, D3, D4, ADR 0002, ADR 0005 | 2 ○, 2.1 ○, 2.3 ○ | — | ❌ |
+| 1 | 1.5 | `src/fxqa/domain/models.py`, `src/fxqa/domain/ports.py` | D1, D3, D4, ADR 0002, ADR 0005 | 2 ○, 2.2 ○, 2.3 ○, 7 ○, 7.1 ○, 7.2 ○ | — | ❌ |
+| **2** · contractual validation rules `BR-01` through `BR-07` enforce | 2.1 | `src/fxqa/domain/rules.py`, `src/fxqa/domain/models.py` | D1, D2, ADR 0003 | 3 ○, 3.1 ○, 3.3 ○ | — | ❌ |
+| 2 | 2.2 | `src/fxqa/domain/rules.py`, `src/fxqa/domain/models.py` | D1, D2, ADR 0003 | 3 ○, 3.1 ○, 3.3 ○ | — | ❌ |
+| 2 | 2.3 | `src/fxqa/domain/rules.py`, `src/fxqa/domain/models.py` | D1, D2, ADR 0003 | 3 ○, 3.1 ○, 3.3 ○ | — | ❌ |
+| 2 | 2.4 | `src/fxqa/domain/rules.py`, `src/fxqa/domain/models.py` | D1, D2, ADR 0003 | 3 ○, 3.1 ○, 3.3 ○ | — | ❌ |
+| 2 | 2.5 | `src/fxqa/domain/rules.py`, `src/fxqa/domain/models.py` | D1, D2, ADR 0003 | 3 ○, 3.1 ○, 3.3 ○, 4 ○, 4.1 ○, 4.2 ○, 4.3 ○ | — | ❌ |
+| **3** · deterministic FX Forward cashflow calculation using `Decimal | 3.1 | `src/fxqa/domain/cashflow.py`, `src/fxqa/domain/rules.py`, `src/fxqa/domain/models.py` | D2, ADR 0003 | 4 ○, 4.1 ○, 4.2 ○, 4.3 ○ | — | ❌ |
+| 3 | 3.2 | `src/fxqa/domain/cashflow.py`, `src/fxqa/domain/rules.py`, `src/fxqa/domain/models.py` | D2, ADR 0003 | 4 ○, 4.1 ○, 4.2 ○, 4.3 ○, 8* ○ | — | ❌ |
+| 3 | 3.3 | `src/fxqa/domain/cashflow.py`, `src/fxqa/domain/rules.py`, `src/fxqa/domain/models.py` | D2, ADR 0003 | 4 ○, 4.1 ○, 4.2 ○, 4.4 ○ | — | ❌ |
+| 3 | 3.4 | `src/fxqa/domain/cashflow.py`, `src/fxqa/domain/rules.py`, `src/fxqa/domain/models.py` | D2, ADR 0003 | 4 ○, 4.1 ○, 4.2 ○, 4.4 ○ | — | ❌ |
+| 3 | 3.5 | `src/fxqa/domain/cashflow.py`, `src/fxqa/domain/rules.py`, `src/fxqa/domain/models.py` | D2, ADR 0003 | 4 ○, 4.1 ○, 4.2 ○ | — | ❌ |
+| **4** · expected quote amounts compared against simulated system out | 4.1 | `src/fxqa/domain/rules.py`, `src/fxqa/domain/models.py` | D2, ADR 0003, ADR 0005 | 3 ○, 3.2 ○, 3.3 ○ | — | ❌ |
+| 4 | 4.2 | `src/fxqa/domain/rules.py`, `src/fxqa/domain/models.py` | D2, ADR 0003, ADR 0005 | 3 ○, 3.2 ○, 3.3 ○, 3.4 ○ | — | ❌ |
+| 4 | 4.3 | `src/fxqa/domain/rules.py`, `src/fxqa/domain/models.py` | D2, ADR 0003, ADR 0005 | 3 ○, 3.2 ○, 3.3 ○, 3.4 ○ | — | ❌ |
+| 4 | 4.4 | `src/fxqa/domain/rules.py`, `src/fxqa/domain/models.py` | D2, ADR 0003, ADR 0005 | 3 ○, 3.2 ○, 3.3 ○, 3.4 ○ | — | ❌ |
+| 4 | 4.5 | `src/fxqa/domain/rules.py`, `src/fxqa/domain/models.py` | D2, ADR 0003, ADR 0005 | 3 ○, 3.2 ○, 3.3 ○ | — | ❌ |
+| **5** · trades, executions, and defects persisted atomically in JSON | 5.1 | `src/fxqa/repositories/json_repository.py`, `src/fxqa/domain/models.py`, `src/fxqa/domain/rules.py` | D1, D3, D5, ADR 0004 | 6 ○, 6.1 ○, 6.3 ○ | — | ❌ |
+| 5 | 5.2 | `src/fxqa/repositories/json_repository.py`, `src/fxqa/domain/models.py`, `src/fxqa/domain/rules.py` | D1, D3, D5, ADR 0004 | 6 ○, 6.1 ○, 6.3 ○ | — | ❌ |
+| 5 | 5.3 | `src/fxqa/repositories/json_repository.py`, `src/fxqa/domain/models.py`, `src/fxqa/domain/rules.py` | D1, D3, D5, ADR 0004 | 6 ○, 6.1 ○, 6.2 ○, 6.3 ○, 6.4 ○, 6.6 ○, 8* ○ | — | ❌ |
+| 5 | 5.4 | `src/fxqa/repositories/json_repository.py`, `src/fxqa/domain/models.py`, `src/fxqa/domain/rules.py` | D1, D3, D5, ADR 0004 | 6 ○, 6.1 ○, 6.6 ○, 7 ○, 7.2 ○ | — | ❌ |
+| 5 | 5.5 | `src/fxqa/repositories/json_repository.py`, `src/fxqa/domain/models.py`, `src/fxqa/domain/rules.py` | D1, D3, D5, ADR 0004 | 6 ○, 6.2 ○, 6.3 ○ | — | ❌ |
+| **6** · executions stored append-only and defects persisted with ful | 6.1 | `src/fxqa/repositories/json_repository.py`, `src/fxqa/domain/models.py`, `src/fxqa/domain/ports.py` | D3, D4, D5, ADR 0004, ADR 0005, ADR 0006 | 6 ○, 6.2 ○, 6.3 ○, 6.5 ○ | — | ❌ |
+| 6 | 6.2 | `src/fxqa/repositories/json_repository.py`, `src/fxqa/domain/models.py`, `src/fxqa/domain/ports.py` | D3, D4, D5, ADR 0004, ADR 0005, ADR 0006 | 6 ○, 6.2 ○, 6.3 ○, 6.5 ○ | — | ❌ |
+| 6 | 6.3 | `src/fxqa/repositories/json_repository.py`, `src/fxqa/domain/models.py`, `src/fxqa/domain/ports.py` | D3, D4, D5, ADR 0004, ADR 0005, ADR 0006 | 6 ○, 6.2 ○, 6.3 ○, 6.4 ○ | — | ❌ |
+| 6 | 6.4 | `src/fxqa/repositories/json_repository.py`, `src/fxqa/domain/models.py`, `src/fxqa/domain/ports.py` | D3, D4, D5, ADR 0004, ADR 0005, ADR 0006 | 6 ○, 6.2 ○, 6.3 ○, 6.4 ○ | — | ❌ |
+| **7** · minimal project dependencies and strict Pytest marker config | 7.1 | `requirements.txt`, `pytest.ini`, `tests/unit/`, `tests/integration/` | ADR 0001, ADR 0002 | 1 ○, 1.1 ✓ | `tests/unit/test_project_config.py::test_quality_tools_ruff_and_mypy_are_available_in_active_env`<br>`tests/unit/test_project_config.py::test_requirements_txt_contains_only_approved_mvp_dependencies` | ⚠️ |
+| 7 | 7.2 | `requirements.txt`, `pytest.ini`, `tests/unit/`, `tests/integration/` | ADR 0001, ADR 0002 | 1 ○, 1.2 ○ | — | ❌ |
+| 7 | 7.3 | `requirements.txt`, `pytest.ini`, `tests/unit/`, `tests/integration/` | ADR 0001, ADR 0002 | 6 ○, 6.3 ○, 6.4 ○, 6.5 ○, 6.6 ○ | — | ❌ |
+| 7 | 7.4 | `requirements.txt`, `pytest.ini`, `tests/unit/`, `tests/integration/` | ADR 0001, ADR 0002 | 7 ○, 7.2 ○ | — | ❌ |
+| **NFR** · No funcionales | NFR-1 | `tests/unit/`, `tests/integration/`, `pytest.ini` | ADR 0002 | 2 ○, 2.3 ○, 3 ○, 3.3 ○, 4 ○, 4.2 ○, 6 ○, 6.3 ○ | — | ❌ |
+| NFR | NFR-2 | `src/fxqa/domain/cashflow.py`, `src/fxqa/domain/rules.py`, `src/fxqa/repositories/json_repository.py` | D2, D5, ADR 0004 | 4 ○, 4.2 ○, 6 ○, 6.3 ○, 8* ○ | — | ❌ |
+| NFR | NFR-3 | `src/fxqa/domain/`, `src/fxqa/repositories/`, `tests/unit/test_models_and_ports.py` | D1, D3, ADR 0002 | 1 ○, 1.1 ✓, 1.2 ○, 2 ○, 2.1 ○, 2.2 ○, 2.3 ○, 3 ○, 3.1 ○, 3.2 ○, 4 ○, 4.1 ○, 6 ○, 6.1 ○, 6.2 ○, 7 ○, 7.1 ○, 7.2 ○ | `tests/unit/test_project_config.py::test_quality_tools_ruff_and_mypy_are_available_in_active_env` | ⚠️ |
+| NFR | NFR-4 | `src/fxqa/repositories/json_repository.py` | D5, ADR 0004, ADR 0006 | 6 ○, 6.1 ○, 6.3 ○ | — | ❌ |
+
+## Pruebas huérfanas
+
+Etiquetas y verificaciones manuales que no apuntan a un criterio existente. Siempre bloquean: corrige la etiqueta o el criterio.
+
+Ninguna.

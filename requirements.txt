@@ -1,0 +1,6 @@
+# Dependencias mínimas aprobadas para el MVP de FX Forward QA Workbench (Python 3.11)
+streamlit>=1.67.0,<2.0.0
+pytest>=9.2.0,<10.0.0
+pytest-cov>=7.1.0,<8.0.0
+ruff>=0.17.1,<0.18.0
+mypy>=1.13.0,<2.0.0
