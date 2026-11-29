@@ -1,5 +1,6 @@
 """Capa de dominio financiero puro de FX Forward QA Workbench (100 % stdlib)."""
 
+from fxqa.domain.cashflow import CashflowCalculator, calculate_cashflow
 from fxqa.domain.models import (
     CashflowResult,
     ComparisonResult,
@@ -47,6 +48,7 @@ __all__ = [
     "MAX_TRADE_ID_LENGTH",
     "MONETARY_QUANT",
     "SUPPORTED_CURRENCIES",
+    "CashflowCalculator",
     "CashflowResult",
     "ComparisonResult",
     "DefectPriority",
@@ -72,6 +74,7 @@ __all__ = [
     "TradeSnapshot",
     "ValidationExecution",
     "ValidationResult",
+    "calculate_cashflow",
     "classify_defect_severity",
     "evaluate_cashflow_comparison",
     "parse_decimal_input",
