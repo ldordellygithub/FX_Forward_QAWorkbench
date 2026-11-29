@@ -13,12 +13,16 @@ import pytest
 
 import fxqa.domain as domain_pkg
 from fxqa.domain import (
+    MAX_DESCRIPTION_LENGTH,
+    MAX_RAW_INPUT_LENGTH,
     CashflowResult,
     ComparisonResult,
+    DefectNotFoundError,
     DefectPriority,
     DefectRepository,
     DefectSeverity,
     DefectStatus,
+    DefectValidationError,
     DuplicateExecutionError,
     DuplicateTradeError,
     ExecutionRepository,
@@ -28,17 +32,21 @@ from fxqa.domain import (
     FXQAError,
     FXQARepository,
     InvalidDecimalInputError,
+    InvalidDefectTransitionError,
     InvalidExecutionError,
     InvalidTradeError,
     QADefect,
     RepositoryCorruptionError,
     RepositoryProtocol,
+    ResettableRepository,
     StorageLimitExceededError,
+    TradeNotFoundError,
     TradeRepository,
     TradeSnapshot,
     ValidationExecution,
     ValidationResult,
 )
+from fxqa.domain import rules as domain_rules
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DOMAIN_DIR = REPO_ROOT / "src" / "fxqa" / "domain"
@@ -402,10 +410,173 @@ def test_domain_package_modules_use_only_pure_stdlib_imports() -> None:
             if isinstance(node, ast.Import):
                 for alias in node.names:
                     imported_roots.update(alias.name.split("."))
-            elif isinstance(node, ast.ImportFrom) and node.module:
-                imported_roots.update(node.module.split("."))
+            elif isinstance(node, ast.ImportFrom):
+                if node.module:
+                    imported_roots.update(node.module.split("."))
+                for alias in node.names:
+                    imported_roots.update(alias.name.split("."))
 
         forbidden_found = imported_roots & FORBIDDEN_DOMAIN_IMPORTS
         assert not forbidden_found, (
             f"Imports prohibidos en {py_file.name}: {sorted(forbidden_found)}"
         )
+
+
+@pytest.mark.req(
+    "fase-2-servicios-de-aplicacion:3.1",
+    "fase-2-servicios-de-aplicacion:4.1",
+    "fase-2-servicios-de-aplicacion:5.3",
+    "fase-2-servicios-de-aplicacion:5.4",
+    "fase-2-servicios-de-aplicacion:5.5",
+    "fase-2-servicios-de-aplicacion:6.4",
+    "fase-2-servicios-de-aplicacion:NFR-3",
+    "fase-2-servicios-de-aplicacion:NFR-4",
+)
+def test_phase2_domain_extensions_exceptions_constants_and_resettable_protocol() -> (
+    None
+):
+    """Verifica nuevas excepciones, constantes de tope 500, ResettableRepository y exports."""
+    for exc_cls in (
+        TradeNotFoundError,
+        DefectNotFoundError,
+        InvalidDefectTransitionError,
+        DefectValidationError,
+    ):
+        assert issubclass(exc_cls, FXQAError)
+        assert exc_cls.__name__ in domain_pkg.__all__
+
+    assert MAX_RAW_INPUT_LENGTH == 500
+    assert MAX_DESCRIPTION_LENGTH == 500
+    assert domain_rules.MAX_RAW_INPUT_LENGTH == 500
+    assert domain_rules.MAX_DESCRIPTION_LENGTH == 500
+
+    class ResettableStub:
+        def clear_all(self) -> None:
+            return None
+
+    class NonResettableStub:
+        pass
+
+    assert isinstance(ResettableStub(), ResettableRepository)
+    assert not isinstance(NonResettableStub(), ResettableRepository)
+    assert "ResettableRepository" in domain_pkg.__all__
+    assert domain_pkg.__all__ == sorted(
+        domain_pkg.__all__, key=lambda s: (s.isupper() is False, s)
+    )
+
+
+@pytest.mark.req(
+    "fase-2-servicios-de-aplicacion:4.1",
+    "fase-2-servicios-de-aplicacion:5.4",
+    "fase-2-servicios-de-aplicacion:5.5",
+    "fase-2-servicios-de-aplicacion:NFR-4",
+)
+def test_qa_defect_optional_metadata_difference_and_validation_guards() -> None:
+    """Verifica defaults retrocompatibles, difference cuantizado 0.01 y guardas de QADefect."""
+    ts_utc = datetime(2026, 11, 29, 12, 30, 0, tzinfo=UTC)
+    defect = QADefect(
+        defect_id="DEF-0001",
+        trade_id="FX-EURUSD-0001",
+        rule_code="AMOUNT_MISMATCH",
+        initial_execution_id="EXE-0001",
+        latest_execution_id="EXE-0001",
+        execution_ids=("EXE-0001",),
+        expected_amount=Decimal("110000.00"),
+        actual_amount=Decimal("111000.005"),
+        severity=DefectSeverity.CRITICAL,
+        priority=DefectPriority.HIGH,
+        status=DefectStatus.OPEN,
+        description="A" * 500,
+        created_at=ts_utc,
+        updated_at=ts_utc,
+    )
+
+    # 111000.005 - 110000.00 = 1000.005 -> ROUND_HALF_UP a 0.01 => 1000.01
+    assert defect.difference == Decimal("1000.01")
+    assert defect.description == "A" * 500
+    assert defect.created_at == ts_utc
+    assert defect.updated_at == ts_utc
+
+    with pytest.raises(DefectValidationError, match="description"):
+        QADefect(
+            defect_id="DEF-0002",
+            trade_id="FX-EURUSD-0001",
+            rule_code="AMOUNT_MISMATCH",
+            initial_execution_id="EXE-0001",
+            latest_execution_id="EXE-0001",
+            execution_ids=("EXE-0001",),
+            expected_amount=Decimal("110000.00"),
+            actual_amount=Decimal("111000.00"),
+            severity=DefectSeverity.CRITICAL,
+            priority=DefectPriority.HIGH,
+            status=DefectStatus.OPEN,
+            description="B" * 501,
+        )
+
+    with pytest.raises(DefectValidationError, match="description"):
+        QADefect(
+            defect_id="DEF-0003",
+            trade_id="FX-EURUSD-0001",
+            rule_code="AMOUNT_MISMATCH",
+            initial_execution_id="EXE-0001",
+            latest_execution_id="EXE-0001",
+            execution_ids=("EXE-0001",),
+            expected_amount=Decimal("110000.00"),
+            actual_amount=Decimal("111000.00"),
+            severity=DefectSeverity.CRITICAL,
+            priority=DefectPriority.HIGH,
+            status=DefectStatus.OPEN,
+            description=123,  # type: ignore[arg-type]
+        )
+
+    naive_dt = datetime(2026, 11, 29, 12, 30, 0)
+    non_utc_dt = datetime(2026, 11, 29, 7, 30, 0, tzinfo=timezone(timedelta(hours=-5)))
+    for bad_field, bad_ts in (("created_at", naive_dt), ("updated_at", non_utc_dt)):
+        kwargs: dict[str, Any] = {bad_field: bad_ts}
+        with pytest.raises(DefectValidationError, match=bad_field):
+            QADefect(
+                defect_id="DEF-0004",
+                trade_id="FX-EURUSD-0001",
+                rule_code="AMOUNT_MISMATCH",
+                initial_execution_id="EXE-0001",
+                latest_execution_id="EXE-0001",
+                execution_ids=("EXE-0001",),
+                expected_amount=Decimal("110000.00"),
+                actual_amount=Decimal("111000.00"),
+                severity=DefectSeverity.CRITICAL,
+                priority=DefectPriority.HIGH,
+                status=DefectStatus.OPEN,
+                **kwargs,
+            )
+
+    bad_amount_defect = QADefect(
+        defect_id="DEF-0005",
+        trade_id="FX-EURUSD-0001",
+        rule_code="AMOUNT_MISMATCH",
+        initial_execution_id="EXE-0001",
+        latest_execution_id="EXE-0001",
+        execution_ids=("EXE-0001",),
+        expected_amount=Decimal("NaN"),
+        actual_amount=Decimal("111000.00"),
+        severity=DefectSeverity.CRITICAL,
+        priority=DefectPriority.HIGH,
+        status=DefectStatus.OPEN,
+    )
+    with pytest.raises(InvalidDecimalInputError, match="expected_amount"):
+        _ = bad_amount_defect.difference
+
+    extreme_defect = QADefect(
+        defect_id="DEF-0006",
+        trade_id="FX-EURUSD-0001",
+        rule_code="AMOUNT_MISMATCH",
+        initial_execution_id="EXE-0001",
+        latest_execution_id="EXE-0001",
+        execution_ids=("EXE-0001",),
+        expected_amount=Decimal("1e30"),
+        actual_amount=Decimal(0),
+        severity=DefectSeverity.CRITICAL,
+        priority=DefectPriority.HIGH,
+        status=DefectStatus.OPEN,
+    )
+    with pytest.raises(InvalidDecimalInputError, match="precisión decimal"):
+        _ = extreme_defect.difference

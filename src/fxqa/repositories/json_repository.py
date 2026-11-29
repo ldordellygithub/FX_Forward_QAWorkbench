@@ -26,6 +26,7 @@ from fxqa.domain.models import (
     DefectPriority,
     DefectSeverity,
     DefectStatus,
+    DefectValidationError,
     DuplicateExecutionError,
     DuplicateTradeError,
     ExecutionStatus,
@@ -41,6 +42,7 @@ from fxqa.domain.models import (
     ValidationExecution,
 )
 from fxqa.domain.rules import (
+    MAX_RAW_INPUT_LENGTH,
     parse_decimal_input,
     require_finite_decimal,
     validate_trade,
@@ -215,6 +217,14 @@ class JsonRepository:
             )
         return parsed.astimezone(UTC)
 
+    @classmethod
+    def _optional_utc_datetime(
+        cls, record: dict[str, Any], key: str, source: str
+    ) -> datetime | None:
+        if key not in record or record[key] is None:
+            return None
+        return cls._require_utc_datetime(record, key, source)
+
     @staticmethod
     def _format_utc_datetime(value: datetime) -> str:
         return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
@@ -249,7 +259,7 @@ class JsonRepository:
                 f"ForwardSide inválido en {source}: {side_raw!r}"
             ) from exc
 
-        return FXForwardTrade(
+        trade = FXForwardTrade(
             trade_id=cls._require_str(record, "trade_id", source),
             base_currency=cls._require_str(record, "base_currency", source),
             quote_currency=cls._require_str(record, "quote_currency", source),
@@ -259,6 +269,12 @@ class JsonRepository:
             settlement_date=cls._require_date(record, "settlement_date", source),
             side=side,
         )
+        validation = validate_trade(trade)
+        if not validation.is_valid:
+            raise RepositoryCorruptionError(
+                f"Trade inválido en {source} [{validation.rule_code}]: {validation.explanation}"
+            )
+        return trade
 
     @classmethod
     def _serialize_execution(cls, execution: ValidationExecution) -> dict[str, Any]:
@@ -351,6 +367,10 @@ class JsonRepository:
             raise RepositoryCorruptionError(
                 f"Campo 'raw_input' inválido en {source}: debe ser str o null."
             )
+        if raw_input is not None and len(raw_input) > MAX_RAW_INPUT_LENGTH:
+            raise RepositoryCorruptionError(
+                f"Campo 'raw_input' supera el máximo de {MAX_RAW_INPUT_LENGTH} caracteres en {source}."
+            )
 
         try:
             return ValidationExecution(
@@ -394,6 +414,17 @@ class JsonRepository:
             "severity": defect.severity.value,
             "priority": defect.priority.value,
             "status": defect.status.value,
+            "description": defect.description,
+            "created_at": (
+                None
+                if defect.created_at is None
+                else cls._format_utc_datetime(defect.created_at)
+            ),
+            "updated_at": (
+                None
+                if defect.updated_at is None
+                else cls._format_utc_datetime(defect.updated_at)
+            ),
         }
 
     @classmethod
@@ -419,21 +450,37 @@ class JsonRepository:
                 f"Valor Enum de defecto inválido en {source}: {exc}"
             ) from exc
 
-        return QADefect(
-            defect_id=cls._require_str(record, "defect_id", source),
-            trade_id=cls._require_str(record, "trade_id", source),
-            rule_code=cls._require_str(record, "rule_code", source),
-            initial_execution_id=cls._require_str(
-                record, "initial_execution_id", source
-            ),
-            latest_execution_id=cls._require_str(record, "latest_execution_id", source),
-            execution_ids=tuple(exec_ids_raw),
-            expected_amount=cls._require_decimal_str(record, "expected_amount", source),
-            actual_amount=cls._require_decimal_str(record, "actual_amount", source),
-            severity=severity,
-            priority=priority,
-            status=status,
-        )
+        description_raw = record.get("description", "")
+        created_at = cls._optional_utc_datetime(record, "created_at", source)
+        updated_at = cls._optional_utc_datetime(record, "updated_at", source)
+
+        try:
+            return QADefect(
+                defect_id=cls._require_str(record, "defect_id", source),
+                trade_id=cls._require_str(record, "trade_id", source),
+                rule_code=cls._require_str(record, "rule_code", source),
+                initial_execution_id=cls._require_str(
+                    record, "initial_execution_id", source
+                ),
+                latest_execution_id=cls._require_str(
+                    record, "latest_execution_id", source
+                ),
+                execution_ids=tuple(exec_ids_raw),
+                expected_amount=cls._require_decimal_str(
+                    record, "expected_amount", source
+                ),
+                actual_amount=cls._require_decimal_str(record, "actual_amount", source),
+                severity=severity,
+                priority=priority,
+                status=status,
+                description=description_raw,
+                created_at=created_at,
+                updated_at=updated_at,
+            )
+        except DefectValidationError as exc:
+            raise RepositoryCorruptionError(
+                f"Registro de defecto inválido en {source}: {exc}"
+            ) from exc
 
     # ------------------------------------------------------------------
     # TradeRepository
@@ -585,3 +632,17 @@ class JsonRepository:
 
         self._atomic_write_records(path, [self._serialize_defect(d) for d in updated])
         return to_store
+
+    # ------------------------------------------------------------------
+    # ResettableRepository (vaciado atómico por archivo individual; R-1)
+    # ------------------------------------------------------------------
+
+    def clear_all(self) -> None:
+        """Vacía cada archivo JSON individualmente de forma atómica (sujeto a R-1)."""
+        for filename in (
+            self.TRADES_FILENAME,
+            self.EXECUTIONS_FILENAME,
+            self.DEFECTS_FILENAME,
+        ):
+            path = self._resolve_store_path(filename)
+            self._atomic_write_records(path, [])

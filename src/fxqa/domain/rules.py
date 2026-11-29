@@ -24,6 +24,10 @@ SUPPORTED_CURRENCIES: frozenset[str] = frozenset({"EUR", "USD", "GBP", "CHF", "C
 MONETARY_QUANT: Decimal = Decimal("0.01")
 DEFAULT_TOLERANCE: Decimal = Decimal("0.01")
 MAX_TRADE_ID_LENGTH: int = 64
+MAX_DECIMAL_INPUT_LENGTH: int = 64
+MAX_RAW_INPUT_LENGTH: int = 500
+MAX_DESCRIPTION_LENGTH: int = 500
+_MAX_ERROR_PREVIEW_LENGTH: int = 80
 
 _CRITICAL_ABS_THRESHOLD: Decimal = Decimal("1000.00")
 _HIGH_ABS_THRESHOLD: Decimal = Decimal("500.00")
@@ -59,12 +63,23 @@ def parse_decimal_input(raw: str | Decimal, field_name: str) -> Decimal:
     cleaned = raw.strip()
     if not cleaned:
         raise InvalidDecimalInputError(f"El campo '{field_name}' no puede estar vacío.")
+    if len(cleaned) > MAX_DECIMAL_INPUT_LENGTH:
+        raise InvalidDecimalInputError(
+            f"El campo '{field_name}' supera el máximo de "
+            f"{MAX_DECIMAL_INPUT_LENGTH} caracteres numéricos "
+            f"(longitud: {len(cleaned)})."
+        )
 
     try:
         parsed = Decimal(cleaned)
     except InvalidOperation as exc:
+        preview = (
+            raw[:_MAX_ERROR_PREVIEW_LENGTH] + "..."
+            if len(raw) > _MAX_ERROR_PREVIEW_LENGTH
+            else raw
+        )
         raise InvalidDecimalInputError(
-            f"El campo '{field_name}' no es un número decimal válido: {raw!r}."
+            f"El campo '{field_name}' no es un número decimal válido: {preview!r}."
         ) from exc
 
     return require_finite_decimal(parsed, field_name)
@@ -76,9 +91,15 @@ def quantize_monetary(amount: Decimal, field_name: str = "amount") -> Decimal:
     try:
         return valid.quantize(MONETARY_QUANT, rounding=ROUND_HALF_UP)
     except InvalidOperation as exc:
+        text = str(valid)
+        preview = (
+            text[:_MAX_ERROR_PREVIEW_LENGTH] + "..."
+            if len(text) > _MAX_ERROR_PREVIEW_LENGTH
+            else text
+        )
         raise InvalidDecimalInputError(
             f"El campo '{field_name}' excede la precisión decimal soportada "
-            f"para cuantización monetaria: {valid}."
+            f"para cuantización monetaria: {preview}."
         ) from exc
 
 
