@@ -19,29 +19,29 @@
     - _Property: 1_
     - _Requirements: 1.2, 1.3, 1.4, NFR-1_
 
-- [ ] 3. Implementar `DefectService` y su suite de pruebas unitarias
+- [x] 3. Implementar `DefectService` y su suite de pruebas unitarias
   - Orquestar apertura automática con clasificación `ADR-0005`, deduplicación de defectos activos, vínculo no destructivo de retest `PASS`, ciclo de vida `OPEN → IN_PROGRESS → RESOLVED` (*fail-closed*) y edición validada de metadatos.
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 5.1, 5.2, 5.3, 5.4, 5.5, 7.1, NFR-1, NFR-3, NFR-4_
-  - [ ] 3.1 Crear `src/fxqa/services/defect_service.py` implementando `DefectService` (reloj UTC inyectable, `record_failed_execution`, `link_pass_retest`, `transition_status`, `update_defect_details` con tope `description <= 500`, `list_defects`, `get_defect`)
+  - [x] 3.1 Crear `src/fxqa/services/defect_service.py` implementando `DefectService` (reloj UTC inyectable, `record_failed_execution`, `link_pass_retest`, `transition_status`, `update_defect_details` con tope `description <= 500`, `list_defects`, `get_defect`)
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 5.1, 5.2, 5.3, 5.4, 5.5, 7.1, NFR-3, NFR-4_
-  - [ ] 3.2 Crear `tests/unit/test_defect_service.py` con etiquetas `@pytest.mark.req` cubriendo apertura automática, deduplicación en `OPEN`/`IN_PROGRESS` (preservando `severity`/`priority`/`description`/`created_at`), `link_pass_retest` sin mutar estado/montos, nuevo defecto `OPEN` tras `RESOLVED`, matriz de transiciones (incluyendo `FAIL → PASS → FAIL` y *fail-closed*), guardas `InvalidExecutionError` y edición con límite 500
+  - [x] 3.2 Crear `tests/unit/test_defect_service.py` con etiquetas `@pytest.mark.req` cubriendo apertura automática, deduplicación en `OPEN`/`IN_PROGRESS` (preservando `severity`/`priority`/`description`/`created_at`), `link_pass_retest` sin mutar estado/montos, nuevo defecto `OPEN` tras `RESOLVED`, matriz de transiciones (incluyendo `FAIL → PASS → FAIL` y *fail-closed*), guardas `InvalidExecutionError` y edición con límite 500
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 5.1, 5.2, 5.3, 5.4, 5.5, NFR-1, NFR-4_
-  - [ ] 3.3 Añadir pruebas basadas en propiedades deterministas en `tests/unit/test_defect_service.py` validando unicidad de defecto activo + aislamiento post-`RESOLVED` y máquina de estados estricta (`@pytest.mark.req`)
+  - [x] 3.3 Añadir pruebas basadas en propiedades deterministas en `tests/unit/test_defect_service.py` validando unicidad de defecto activo + aislamiento post-`RESOLVED` y máquina de estados estricta (`@pytest.mark.req`)
     - _Property: 3, 4_
     - _Requirements: 4.1, 4.2, 4.4, 5.1, 5.2, 5.3, NFR-1_
 
-- [ ] 4. Implementar `ExecutionService`, `DashboardMetrics`, `seed_reference_scenario` y pruebas unitarias
+- [x] 4. Implementar `ExecutionService`, `DashboardMetrics`, `seed_reference_scenario` y pruebas unitarias
   - Orquestar ejecuciones y retests inmutables (`PASS` con `BR-10`, `FAIL / AMOUNT_MISMATCH`, `INVALID` con `raw_input <= 500`), métricas agregadas en `Decimal` y *seed/reset* determinista del escenario `EUR/USD`.
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 3.1, 3.2, 3.3, 3.4, 6.1, 6.2, 6.3, 6.4, 7.1, NFR-1, NFR-2, NFR-3, NFR-4_
-  - [ ] 4.1 Crear `src/fxqa/services/execution_service.py` y completar `src/fxqa/services/__init__.py` (`ExecutionRunResult`, `DashboardMetrics` con `MappingProxyType`, `DemoSeedResult`, constantes `REFERENCE_*`, `ExecutionService` con `run_validation`, `list_executions`, `get_execution`, `get_dashboard_metrics` y `seed_reference_scenario`)
+  - [x] 4.1 Crear `src/fxqa/services/execution_service.py` y completar `src/fxqa/services/__init__.py` (`ExecutionRunResult`, `DashboardMetrics` con `MappingProxyType`, `DemoSeedResult`, constantes `REFERENCE_*`, `ExecutionService` con `run_validation`, `list_executions`, `get_execution`, `get_dashboard_metrics` y `seed_reference_scenario`)
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 3.1, 3.2, 3.3, 3.4, 6.1, 6.2, 6.3, 6.4, 7.1, NFR-3, NFR-4_
-  - [ ] 4.2 Crear `tests/unit/test_execution_service.py` con etiquetas `@pytest.mark.req` cubriendo `PASS` (`0.01 <= 0.01`, `DEFAULT_TOLERANCE`, `BR-10`), `FAIL / AMOUNT_MISMATCH` (`EUR/USD`), `TradeNotFoundError`, `INVALID` (`BR-08`/`BR-09`, `raw_input` auto y truncado `<= 500`), retests *append-only*, `DashboardMetrics` (`0/0 -> 0.00`, exclusión de `INVALID`, `severity_distribution` tras `RESOLVED`), `seed_reference_scenario` idempotente/`reset=True`/`TypeError` y latencia `< 100 ms` en memoria
+  - [x] 4.2 Crear `tests/unit/test_execution_service.py` con etiquetas `@pytest.mark.req` cubriendo `PASS` (`0.01 <= 0.01`, `DEFAULT_TOLERANCE`, `BR-10`), `FAIL / AMOUNT_MISMATCH` (`EUR/USD`), `TradeNotFoundError`, `INVALID` (`BR-08`/`BR-09`, `raw_input` auto y truncado `<= 500`), retests *append-only*, `DashboardMetrics` (`0/0 -> 0.00`, exclusión de `INVALID`, `severity_distribution` tras `RESOLVED`), `seed_reference_scenario` idempotente/`reset=True`/`TypeError` y latencia `< 100 ms` en memoria
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 3.1, 3.2, 3.3, 3.4, 6.1, 6.2, 6.3, 6.4, NFR-1, NFR-2, NFR-4_
-  - [ ] 4.3 Añadir pruebas basadas en propiedades deterministas en `tests/unit/test_execution_service.py` validando historial *append-only* e invariante de `pass_rate` (`@pytest.mark.req`)
+  - [x] 4.3 Añadir pruebas basadas en propiedades deterministas en `tests/unit/test_execution_service.py` validando historial *append-only* e invariante de `pass_rate` (`@pytest.mark.req`)
     - _Property: 2, 5_
     - _Requirements: 2.1, 2.5, 3.2, 3.4, 6.1, 6.2, 6.3, NFR-1_
 
-- [ ] 5. Checkpoint: ejecutar pruebas unitarias de dominio y servicios, `ruff` y `mypy` y confirmar que todas pasan sin regresiones de Fase 1
+- [x] 5. Checkpoint: ejecutar pruebas unitarias de dominio y servicios, `ruff` y `mypy` y confirmar que todas pasan sin regresiones de Fase 1
 
 - [ ] 6. Integración E2E de los 12 escenarios clave QA, benchmark `NFR-2` y verificación AST de separación de capas
   - Verificar la arquitectura de `src/fxqa/services/` mediante AST y ejecutar los 12 escenarios clave de QA de punta a punta contra `JsonRepository` real sobre `tmp_path` sin tocar `data/`.
