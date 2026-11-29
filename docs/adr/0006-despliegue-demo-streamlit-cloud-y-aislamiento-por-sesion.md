@@ -1,8 +1,8 @@
 # 0006. Publicación de demo gratuita en Streamlit Community Cloud y modo dual de persistencia por sesión
 
-- **Estado:** Aceptado
+- **Estado:** Aceptado *(enmendado parcialmente en la sección 2 por [ADR-0007](0007-modo-session-temp-por-defecto-fail-safe.md): `session_temp` pasa a ser el modo por defecto fail-safe)*
 - **Fecha:** 2026-11-28
-- **Decisiones relacionadas:** `ADR-0001`, `ADR-0002`, `ADR-0004`, `R-1`, `R-3`, `R-5`, `.kiro/steering/tech.md` (Entornos y Seguridad)
+- **Decisiones relacionadas:** `ADR-0001`, `ADR-0002`, `ADR-0004`, `ADR-0007`, `R-1`, `R-3`, `R-5`, `.kiro/steering/tech.md` (Entornos y Seguridad)
 
 ## Contexto
 

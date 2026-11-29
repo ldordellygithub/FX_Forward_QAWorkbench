@@ -48,11 +48,11 @@ repos:
   - repo: local
     hooks:
       - id: mypy
-        name: mypy (chequeo de tipos estático en src/fxqa)
-        entry: "bash -c 'if [ -x .venv/bin/mypy ]; then .venv/bin/mypy src/fxqa; elif command -v mypy >/dev/null; then mypy src/fxqa; else echo \"mypy no instalado aún en .venv (instalar en Fase 1)\"; exit 1; fi'"
+        name: mypy (chequeo de tipos estático en src/fxqa y app.py)
+        entry: "bash -c 'TARGETS=\"src/fxqa\"; if [ -f app.py ]; then TARGETS=\"$TARGETS app.py\"; fi; if [ -x .venv/bin/mypy ]; then MYPYPATH=src .venv/bin/mypy $TARGETS; elif command -v mypy >/dev/null; then MYPYPATH=src mypy $TARGETS; else echo \"mypy no instalado aún en .venv (instalar en Fase 1)\"; exit 1; fi'"
         language: system
         pass_filenames: false
-        files: ^src/fxqa/.*\.py$
+        files: ^(src/fxqa/.*\.py|app\.py)$
 
       - id: kiro-spec-lint
         name: kiro spec lint (trazabilidad de las specs en stage)

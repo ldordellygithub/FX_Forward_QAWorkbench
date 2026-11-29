@@ -1,0 +1,8 @@
+# Configuración de endurecimiento de Streamlit para FX Forward QA Workbench (ADR-0006 / ADR-0007)
+# Referencia oficial: https://docs.streamlit.io/develop/api-reference/configuration/config.toml
+
+[client]
+showErrorDetails = "none"
+
+[browser]
+gatherUsageStats = false

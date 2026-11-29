@@ -32,9 +32,16 @@ fx-forward-qa-workbench/
 │       │   ├── validation_service.py
 │       │   ├── execution_service.py
 │       │   └── defect_service.py
-│       └── repositories/         # Infrastructure Layer (implementación de persistencia atómica JSON)
+│       ├── repositories/         # Infrastructure Layer (implementación de persistencia atómica JSON)
+│       │   ├── __init__.py
+│       │   └── json_repository.py
+│       └── ui/                   # Presentation Support (configuración pura, presentadores sin float y 5 vistas Streamlit)
 │           ├── __init__.py
-│           └── json_repository.py
+│           ├── runtime.py        # Resolución FXQA_* (default session_temp), AppContainer y logging
+│           ├── presenters.py     # Formateo Decimal exacto, filtros, disclaimer y mapeo seguro de errores
+│           └── views.py          # 5 vistas Streamlit (solo st.text_input para montos/tasas/tolerancias)
+├── .streamlit/                   # Configuración de endurecimiento UI (showErrorDetails = "none", sin telemetría)
+│   └── config.toml
 ├── data/                         # Persistencia local sintética (creada en ejecución/demos)
 │   ├── trades.json
 │   ├── executions.json
@@ -52,7 +59,7 @@ fx-forward-qa-workbench/
 └── .kiro/                        # Steering, specs y hooks
 ```
 
-No se crearán capas, abstracciones ni archivos vacíos sin necesidad demostrable; si la UI de `app.py` crece durante Fase 3, las vistas podrán modularizarse en `src/fxqa/ui/` *(diferido a Fase 3 solo si la complejidad de `app.py` lo justifica)*.
+No se crearán capas, abstracciones ni archivos vacíos sin necesidad demostrable; la capa de presentación se mantiene acotada a `app.py` (composition root) y los tres módulos cohesivos de `src/fxqa/ui/` (`runtime.py`, `presenters.py`, `views.py`).
 
 ## Regla de dependencias
 
@@ -60,10 +67,11 @@ Un import que viole esta tabla es un error de diseño.
 
 | Capa | Ruta | Puede importar | Nunca importa |
 | --- | --- | --- | --- |
-| Domain | `src/fxqa/domain/` | Solo biblioteca estándar (`dataclasses`, `enum`, `decimal`, `datetime`, `typing`) | `services`, `repositories`, `streamlit`, `json`, `pathlib` de disco, librerías UI/I/O |
-| Application | `src/fxqa/services/` | `fxqa.domain` (modelos, reglas, cashflow y `ports.py`) y biblioteca estándar | `streamlit`, `fxqa.repositories`, `app.py`, detalles de formato visual |
-| Infrastructure | `src/fxqa/repositories/` | `fxqa.domain` (`models`, `rules` y `ports.py`) y biblioteca estándar (`json`, `pathlib`, `tempfile`, `os`) | `streamlit`, `fxqa.services`, `app.py` |
-| Presentation | `app.py` | `streamlit`, `fxqa.services`, DTOs/enums de `fxqa.domain`, y `fxqa.repositories` solo en el composition root | Cálculo directo de cashflows, reglas `BR-*` duplicadas o lectura directa de `data/*.json` |
+| Domain | `src/fxqa/domain/` | Solo biblioteca estándar (`dataclasses`, `enum`, `decimal`, `datetime`, `typing`) | `services`, `repositories`, `ui`, `streamlit`, `json`, `pathlib` de disco, librerías UI/I/O |
+| Application | `src/fxqa/services/` | `fxqa.domain` (modelos, reglas, cashflow y `ports.py`) y biblioteca estándar | `streamlit`, `fxqa.repositories`, `fxqa.ui`, `app.py`, detalles de formato visual |
+| Infrastructure | `src/fxqa/repositories/` | `fxqa.domain` (`models`, `rules` y `ports.py`) y biblioteca estándar (`json`, `pathlib`, `tempfile`, `os`) | `streamlit`, `fxqa.services`, `fxqa.ui`, `app.py` |
+| Presentation (UI Support) | `src/fxqa/ui/` | `streamlit` (solo en `views.py`), `fxqa.services`, DTOs/enums/constantes/puertos de `fxqa.domain` y biblioteca estándar | `fxqa.repositories`, `fxqa.domain.cashflow`, `json`, cálculo directo de cashflows, reglas `BR-*` duplicadas o widgets `float` (`number_input`/`slider`) |
+| Presentation (Entrypoint) | `app.py` | `streamlit`, `fxqa.ui`, `fxqa.services`, excepciones de `fxqa.domain`, y `fxqa.repositories.JsonRepository` **únicamente** en el composition root | `fxqa.domain.cashflow`, `json`, cálculo directo de cashflows, reglas `BR-*` duplicadas o widgets `float` |
 | Testing | `tests/` | Cualquier capa según nivel (`unit`, `integration`, `ui`) y `pytest` / `AppTest` | Datos productivos o escritura sobre `data/` del usuario (usar `tmp_path`) |
 
 - **Puertos y ensamblaje:** Las interfaces de repositorio (`Protocol` de `typing`) se definen en `src/fxqa/domain/ports.py` sin dependencias de I/O y las implementa `JsonRepository` en `src/fxqa/repositories/`; así `services/` depende únicamente de `domain/` y el ensamblaje (composition root) ocurre en `app.py` inyectando la implementación concreta.
@@ -112,7 +120,8 @@ La estrategia completa, sus motivos y los comandos están en [git.md](git.md) y 
 | Precisión financiera estricta con `Decimal` y redondeo `ROUND_HALF_UP` (prohibido `float`) | Garantiza exactitud y reproducibilidad en validaciones FX Forward; exige captura textual en UI y serialización JSON como `str` exacto (`ADR-0005`) | [ADR-0003](../../docs/adr/0003-precision-decimal-estricta.md) |
 | Persistencia en archivos JSON locales con escritura atómica (`tempfile` + `os.replace`) e historial inmutable de ejecuciones | Evita corrupción parcial y conserva trazabilidad de retests sin servidor de BD; acepta límite monousuario (`R-1`) | [ADR-0004](../../docs/adr/0004-persistencia-json-atomica-e-historial-inmutable.md) |
 | Contrato del modelo de datos (`Trade` inmutable, `Execution` con snapshot, `Defect` con `execution_ids`, `Decimal` como `str` y ciclo `OPEN → IN_PROGRESS → RESOLVED`) | Asegura trazabilidad completa en retests, auditoría `INVALID` sin contaminar `trades.json` y serialización JSON exacta | [ADR-0005](../../docs/adr/0005-contrato-modelo-datos-y-ciclo-de-vida-defectos.md) |
-| Publicación gratuita de demo en Streamlit Community Cloud conectado a GitHub y modo dual de persistencia (`local` vs `session_temp`) | Permite que entrevistadores y usuarios finales prueben la herramienta online (US\$ 0/mes) con sesiones aisladas efímeras sin reescribir el stack ni usar `stlite` en GitHub Pages | [ADR-0006](../../docs/adr/0006-despliegue-demo-streamlit-cloud-y-aislamiento-por-sesion.md) |
+| Publicación gratuita de demo en Streamlit Community Cloud conectado a GitHub y modo dual de persistencia (`local` vs `session_temp`) | Permite que entrevistadores y usuarios finales prueben la herramienta online (US\$ 0/mes) con sesiones aisladas efímeras sin reescribir el stack ni usar `stlite` en GitHub Pages *(enmendado parcialmente por ADR-0007)* | [ADR-0006](../../docs/adr/0006-despliegue-demo-streamlit-cloud-y-aislamiento-por-sesion.md) |
+| Modo `session_temp` por defecto (*fail-safe*) para `FXQA_STORAGE_MODE` y `local` explícito | Evita escrituras compartidas en `data/` al desplegar en Streamlit Community Cloud sin env vars ni secrets; en `local` `resettable_repo = None` protege `data/` | [ADR-0007](../../docs/adr/0007-modo-session-temp-por-defecto-fail-safe.md) |
 
 Toda decisión nueva o que cambie una de estas se registra como ADR en `docs/adr/`. Los cambios de componentes o de flujos actualizan también los diagramas de `docs/architecture/`.
 

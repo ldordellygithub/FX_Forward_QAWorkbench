@@ -51,9 +51,9 @@ from kiro_diagrams import (
 
 d = Diagram(
     project="FX Forward QA Workbench",
-    version="2026-11-28",
+    version="2026-11-29",
     filename="arquitectura-fx-forward-qa-workbench.drawio",
-    sources=".kiro/steering/ (discovery, product, tech, structure, git) y docs/adr/ 0001–0006",
+    sources=".kiro/steering/ (discovery, product, tech, structure, git) y docs/adr/ 0001–0007",
 )
 SMALL = '<br><span style="font-size:9px">{}</span>'
 
@@ -353,7 +353,7 @@ p.box(
     "ses-a",
     label(
         "Sesión A (Entrevistador 1)",
-        "Dir temporal · /tmp/fxqa_sess_a/",
+        "Dir temporal · /tmp/fxqa-session-a/",
         "JsonRepository aislado vía st.session_state · tope 500 registros · borrado al caducar/sleep.",
     ),
     DATABASE,
@@ -366,7 +366,7 @@ p.box(
     "ses-b",
     label(
         "Sesión B (Entrevistador 2)",
-        "Dir temporal · /tmp/fxqa_sess_b/",
+        "Dir temporal · /tmp/fxqa-session-b/",
         "Aislamiento total: nunca ve ni sobrescribe operaciones ni defectos de la Sesión A.",
     ),
     DATABASE,
@@ -489,10 +489,10 @@ p.e(
 
 p.box(
     "note",
-    "<b>Claves de lectura (ADR 0002 y ADR 0006)</b><br>"
+    "<b>Claves de lectura (ADR 0002, ADR 0006 y ADR 0007)</b><br>"
     "• <b>Un solo repositorio concreto</b>: JsonRepository implementa RepositoryProtocol (domain/ports.py) y sirve ambos modos cambiando únicamente el Path inyectado por el composition root.<br>"
     "• <b>Sin base de datos ni backend separado</b>: cero FastAPI, PostgreSQL o Redis en el MVP; las pruebas de integración validan JSON real en tmp_path sin tocar data/ del usuario.<br>"
-    "• <b>Aislamiento de entrevistadores</b>: cada visita en *.streamlit.app obtiene su propio /tmp/fxqa_&lt;session&gt;/ con el escenario EUR/USD precargado.",
+    "• <b>Aislamiento de entrevistadores</b>: session_temp es el modo por defecto (fail-safe); cada visita en *.streamlit.app obtiene su propio /tmp/fxqa-session-&lt;id&gt;/ con EUR/USD precargado.",
     NOTE,
     330,
     995,
@@ -675,7 +675,7 @@ p.box(
 p.box(
     "c-sa",
     label(
-        "Sesión A (/tmp/fxqa_a)",
+        "Sesión A (/tmp/fxqa-session-a)",
         "Efímero · aislado",
         "Fixture EUR/USD precargado + botón Reset.",
     ),
@@ -688,7 +688,7 @@ p.box(
 p.box(
     "c-sb",
     label(
-        "Sesión B (/tmp/fxqa_b)",
+        "Sesión B (/tmp/fxqa-session-b)",
         "Efímero · aislado",
         "Sin estado compartido con Sesión A.",
     ),
@@ -779,15 +779,15 @@ p.table(
         [
             "<b>local</b>",
             "Estación del desarrollador (.venv Python 3.11.9)",
-            "local (por defecto)",
-            "Persistente en data/*.json (atómico os.replace); 1 usuario secuencial",
+            "local (explícito)",
+            "Persistente en data/*.json (atómico os.replace); sin botón Reset (resettable_repo=None)",
             "Solo 127.0.0.1 · US$ 0/mes",
         ],
         [
             "<b>demo</b>",
             "Streamlit Community Cloud (*.streamlit.app desde main)",
-            "session_temp",
-            "Efímero en /tmp/fxqa_&lt;sess&gt;/ aislado por st.session_state; fixture EUR/USD + Reset",
+            "session_temp (por defecto)",
+            "Efímero en /tmp/fxqa-session-&lt;id&gt;/ aislado por st.session_state; EUR/USD + Reset",
             "HTTPS público sin login (R-5) · US$ 0/mes",
         ],
         [
@@ -832,8 +832,8 @@ p.group(
 )
 p.box(
     "root",
-    "<b>app.py · Composition Root</b> · lee <b>FXQA_STORAGE_MODE</b> (local | session_temp), <b>FXQA_DATA_DIR</b> y <b>FXQA_DEFAULT_TOLERANCE</b> · "
-    "construye <b>JsonRepository</b> (data/ o /tmp por sesión), inyecta los 3 servicios y monta la navegación lateral de Streamlit.",
+    "<b>app.py · Composition Root</b> · lee <b>FXQA_STORAGE_MODE</b> (session_temp por defecto | local), <b>FXQA_DATA_DIR</b> y <b>FXQA_DEFAULT_TOLERANCE</b> · "
+    "único importador de <b>JsonRepository</b>, inyecta los 3 servicios, monta Sidebar (Reset/Seed) y Error Boundary global.",
     SYSTEM + "fontSize=10;align=left;spacingLeft=10;",
     60,
     145,
@@ -842,7 +842,7 @@ p.box(
 )
 p.group(
     "l-ui",
-    "Presentation Layer · app.py (sin reglas financieras ni acceso directo a disco)",
+    "Presentation Layer · src/fxqa/ui/ (runtime · presenters · views — sin reglas financieras ni fxqa.repositories)",
     BAND + "fillColor=#FDF2E3;strokeColor=#E0A040;fontColor=#8A5A00;",
     60,
     228,
@@ -860,7 +860,7 @@ p.box(
 )
 p.box(
     "u-reg",
-    "<b>Trade Registration</b><br>Captura textual (st.text_input → Decimal, 0 float)<br>Errores accionables · botón fixture EUR/USD",
+    "<b>Trade Registration</b><br>Captura textual (st.text_input → Decimal, 0 float)<br>Errores accionables · conserva valores en INVALID",
     COMPONENT,
     467,
     260,
@@ -878,7 +878,7 @@ p.box(
 )
 p.box(
     "u-def",
-    "<b>Defect Management &amp; Reports</b><br>OPEN → IN_PROGRESS → RESOLVED · edición sev/prio<br>Botón Reset demo · Exportación CSV (P1)",
+    "<b>Defect Management &amp; Reports</b><br>OPEN → IN_PROGRESS → RESOLVED · edición sev/prio<br>Filtros + evidencia completa · CSV (P1)",
     COMPONENT,
     467,
     336,
@@ -1095,7 +1095,7 @@ p.box(
     "• <b>tests/unit/</b>: reglas BR-01..BR-10, CashflowCalculator, redondeo, bordes NaN/Infinity y servicios con repositorios en memoria.<br><br>"
     "• <b>tests/integration/</b>: servicios + JsonRepository real sobre tmp_path (atomicidad, corrupción, retest sin sobrescritura, deduplicación).<br><br>"
     "• <b>tests/ui/</b>: flujos E2E sobre app.py usando Streamlit AppTest.<br><br>"
-    "• <b>Cobertura y trazabilidad</b>: ≥ 80 % en domain y services (pytest-cov) · 12 escenarios parametrizados · @pytest.mark.req → docs/traceability.md · ruff + mypy.",
+    "• <b>Cobertura y trazabilidad</b>: ≥ 80 % en domain, services y ui (pytest-cov) · 12 escenarios parametrizados · @pytest.mark.req → docs/traceability.md · ruff + mypy.",
     PANEL,
     1280,
     385,
@@ -1534,7 +1534,7 @@ p.box(
 
 p.group(
     "tb3",
-    "Límite 3 · Sistema de archivos (data/ o /tmp/fxqa_&lt;sess&gt;)",
+    "Límite 3 · Sistema de archivos (data/ o /tmp/fxqa-session-&lt;id&gt;)",
     TRUST_BOUNDARY,
     1220,
     115,
@@ -1701,7 +1701,7 @@ loc_steps = [
     ),
     (
         "lc3",
-        "<b>pre-commit · Python &amp; Kiro</b><br>ruff-check + ruff-format v0.17.1<br>mypy src/fxqa<br>kspec lint --staged",
+        "<b>pre-commit · Python &amp; Kiro</b><br>ruff-check + ruff-format v0.17.1<br>MYPYPATH=src mypy src/fxqa app.py<br>kspec lint --staged",
         320,
     ),
     (
@@ -1757,7 +1757,7 @@ ci_jobs_bot = [
     ),
     (
         "j-py",
-        "<b>python-quality</b><br>Python 3.11 · ruff check/format<br>mypy src/fxqa · pytest-cov ≥ 80 %",
+        "<b>python-quality</b><br>requirements.txt · ruff + mypy app.py<br>pytest (incl. AppTest) · cov ≥ 80 %",
     ),
 ]
 for i, (cid, txt) in enumerate(ci_jobs_top):
