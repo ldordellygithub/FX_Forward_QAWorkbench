@@ -1,4 +1,4 @@
-"""Pruebas unitarias para los modelos inmutables y excepciones de dominio (Fase 1)."""
+"""Pruebas unitarias para modelos inmutables, excepciones y puertos de dominio (Fase 1)."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from dataclasses import FrozenInstanceError
 from datetime import UTC, date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -59,7 +60,9 @@ def _sample_trade() -> FXForwardTrade:
     )
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:1.1")
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:1.1", "fase-1-dominio-y-persistencia:NFR-1"
+)
 def test_fx_forward_trade_is_immutable_with_decimal_fields() -> None:
     """Verifica que FXForwardTrade exponga sus 8 campos y sea inmutable."""
     trade = _sample_trade()
@@ -72,14 +75,18 @@ def test_fx_forward_trade_is_immutable_with_decimal_fields() -> None:
     assert trade.trade_date == date(2026, 11, 28)
     assert trade.settlement_date == date(2026, 12, 28)
     assert trade.side is ForwardSide.BUY_BASE
+    assert {s.value for s in ForwardSide} == {"BUY_BASE", "SELL_BASE"}
+    assert {s.value for s in ExecutionStatus} == {"PASS", "FAIL", "INVALID"}
 
     with pytest.raises(FrozenInstanceError):
         trade.base_notional = Decimal("200000.00")  # type: ignore[misc]
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:1.1")
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:1.1", "fase-1-dominio-y-persistencia:NFR-1"
+)
 def test_domain_value_objects_and_exception_hierarchy() -> None:
-    """Verifica dataclasses auxiliares y la jerarquía explícita de excepciones FXQAError."""
+    """Verifica dataclasses auxiliares inmutables y la jerarquía de excepciones FXQAError."""
     cashflow = CashflowResult(
         expected_quote_amount=Decimal("110000.00"),
         receive_currency="EUR",
@@ -104,11 +111,22 @@ def test_domain_value_objects_and_exception_hierarchy() -> None:
     assert validation.is_valid is True
     assert comparison.difference == Decimal("1000.00")
 
+    with pytest.raises(FrozenInstanceError):
+        cashflow.pay_amount = Decimal("0.00")  # type: ignore[misc]
+    with pytest.raises(FrozenInstanceError):
+        validation.is_valid = False  # type: ignore[misc]
+    with pytest.raises(FrozenInstanceError):
+        comparison.rule_code = "OK"  # type: ignore[misc]
+
     trade_err = InvalidTradeError("BR-04", "Base notional debe ser > 0.")
     assert isinstance(trade_err, FXQAError)
     assert trade_err.rule_code == "BR-04"
     assert trade_err.explanation == "Base notional debe ser > 0."
-    assert "[BR-04]" in str(trade_err)
+    assert str(trade_err) == "[BR-04] Base notional debe ser > 0."
+
+    plain_trade_err = InvalidTradeError("", "Error sin código")
+    assert plain_trade_err.rule_code == ""
+    assert str(plain_trade_err) == "Error sin código"
 
     decimal_err = InvalidDecimalInputError("float prohibido")
     assert isinstance(decimal_err, InvalidTradeError)
@@ -126,7 +144,9 @@ def test_domain_value_objects_and_exception_hierarchy() -> None:
         assert issubclass(exc_cls, FXQAError)
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:1.2")
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:1.2", "fase-1-dominio-y-persistencia:NFR-1"
+)
 def test_validation_execution_stores_snapshot_and_enforces_utc() -> None:
     """Verifica que ValidationExecution registre snapshot de 5 campos y exija UTC."""
     trade = _sample_trade()
@@ -155,9 +175,12 @@ def test_validation_execution_stores_snapshot_and_enforces_utc() -> None:
         base_notional=Decimal("100000.00"),
         forward_rate=Decimal("1.1000"),
     )
+    assert str(execution.trade_snapshot.forward_rate) == "1.1000"
     assert execution.executed_at == now_utc
     assert execution.raw_input is None
 
+    with pytest.raises(FrozenInstanceError):
+        snapshot.base_currency = "GBP"  # type: ignore[misc]
     with pytest.raises(FrozenInstanceError):
         execution.status = ExecutionStatus.PASS  # type: ignore[misc]
 
@@ -168,10 +191,11 @@ def test_validation_execution_stores_snapshot_and_enforces_utc() -> None:
     [
         datetime(2026, 11, 28, 18, 0, 0),  # naive sin tzinfo
         datetime(2026, 11, 28, 13, 0, 0, tzinfo=timezone(timedelta(hours=-5))),
+        date(2026, 11, 28),  # date en lugar de datetime
     ],
 )
-def test_validation_execution_rejects_non_utc_executed_at(bad_dt: datetime) -> None:
-    """Verifica que ValidationExecution rechace fechas naive o con offset distinto de UTC."""
+def test_validation_execution_rejects_non_utc_executed_at(bad_dt: Any) -> None:
+    """Verifica que ValidationExecution rechace fechas naive, no-UTC o no-datetime."""
     snapshot = TradeSnapshot.from_trade(_sample_trade())
 
     with pytest.raises(InvalidExecutionError, match="UTC"):
@@ -190,9 +214,11 @@ def test_validation_execution_rejects_non_utc_executed_at(bad_dt: datetime) -> N
         )
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:1.3")
-def test_validation_execution_allows_nullables_only_when_invalid() -> None:
-    """Verifica que campos nulables y raw_input solo se admitan con status INVALID."""
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:1.3", "fase-1-dominio-y-persistencia:NFR-1"
+)
+def test_validation_execution_allows_nullables_and_raw_input_when_invalid() -> None:
+    """Verifica que campos nulables y raw_input se admitan con status INVALID."""
     snapshot = TradeSnapshot.from_trade(_sample_trade())
     now_utc = datetime(2026, 11, 28, 18, 5, 0, tzinfo=UTC)
 
@@ -215,24 +241,48 @@ def test_validation_execution_allows_nullables_only_when_invalid() -> None:
     assert invalid_exec.difference is None
     assert invalid_exec.raw_input == "abc-not-a-number"
 
-    for status in (ExecutionStatus.PASS, ExecutionStatus.FAIL):
-        with pytest.raises(InvalidExecutionError):
-            ValidationExecution(
-                execution_id="EXE-0003",
-                trade_id="FX-2026-0001",
-                trade_snapshot=snapshot,
-                expected_quote_amount=Decimal("110000.00"),
-                system_generated_quote_amount=None,
-                tolerance=Decimal("0.01"),
-                difference=Decimal("0.00"),
-                status=status,
-                rule_code="OK",
-                explanation="Inválido por campos faltantes.",
-                executed_at=now_utc,
-            )
+
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:1.3", "fase-1-dominio-y-persistencia:NFR-1"
+)
+@pytest.mark.parametrize("status", [ExecutionStatus.PASS, ExecutionStatus.FAIL])
+@pytest.mark.parametrize(
+    "missing_field",
+    ["system_generated_quote_amount", "tolerance", "difference"],
+)
+def test_validation_execution_rejects_each_null_field_when_not_invalid(
+    status: ExecutionStatus,
+    missing_field: str,
+) -> None:
+    """Verifica rechazo individual de cada campo nulable cuando status es PASS o FAIL."""
+    snapshot = TradeSnapshot.from_trade(_sample_trade())
+    now_utc = datetime(2026, 11, 28, 18, 5, 0, tzinfo=UTC)
+    amounts: dict[str, Decimal | None] = {
+        "system_generated_quote_amount": Decimal("110000.00"),
+        "tolerance": Decimal("0.01"),
+        "difference": Decimal("0.00"),
+    }
+    amounts[missing_field] = None
+
+    with pytest.raises(InvalidExecutionError, match=missing_field):
+        ValidationExecution(
+            execution_id="EXE-0003",
+            trade_id="FX-2026-0001",
+            trade_snapshot=snapshot,
+            expected_quote_amount=Decimal("110000.00"),
+            system_generated_quote_amount=amounts["system_generated_quote_amount"],
+            tolerance=amounts["tolerance"],
+            difference=amounts["difference"],
+            status=status,
+            rule_code="OK" if status is ExecutionStatus.PASS else "AMOUNT_MISMATCH",
+            explanation="Inválido por campo faltante.",
+            executed_at=now_utc,
+        )
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:1.4")
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:1.4", "fase-1-dominio-y-persistencia:NFR-1"
+)
 def test_qa_defect_is_immutable_with_execution_ids_tuple() -> None:
     """Verifica que QADefect modele todos sus campos requeridos y tuple inmutable."""
     defect = QADefect(
@@ -255,13 +305,17 @@ def test_qa_defect_is_immutable_with_execution_ids_tuple() -> None:
     assert defect.severity is DefectSeverity.CRITICAL
     assert defect.priority is DefectPriority.HIGH
     assert defect.status is DefectStatus.OPEN
+    assert {s.value for s in DefectSeverity} == {"CRITICAL", "HIGH", "MEDIUM", "LOW"}
+    assert {p.value for p in DefectPriority} == {"HIGH", "MEDIUM", "LOW"}
     assert {s.value for s in DefectStatus} == {"OPEN", "IN_PROGRESS", "RESOLVED"}
 
     with pytest.raises(FrozenInstanceError):
         defect.status = DefectStatus.RESOLVED  # type: ignore[misc]
 
 
-@pytest.mark.req("fase-1-dominio-y-persistencia:1.5")
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:1.5", "fase-1-dominio-y-persistencia:NFR-1"
+)
 def test_repository_protocols_structural_subtyping_and_domain_exports() -> None:
     """Verifica protocolos segregados, alias RepositoryProtocol y re-exportación pública."""
 
@@ -329,12 +383,15 @@ def test_repository_protocols_structural_subtyping_and_domain_exports() -> None:
 
 
 @pytest.mark.req(
-    "fase-1-dominio-y-persistencia:1.5", "fase-1-dominio-y-persistencia:NFR-3"
+    "fase-1-dominio-y-persistencia:1.5",
+    "fase-1-dominio-y-persistencia:NFR-1",
+    "fase-1-dominio-y-persistencia:NFR-3",
 )
 def test_domain_package_modules_use_only_pure_stdlib_imports() -> None:
     """Verifica vía AST que ningún módulo de src/fxqa/domain/ importa UI, I/O ni otras capas."""
     domain_files = sorted(DOMAIN_DIR.glob("*.py"))
-    assert domain_files, "Debe existir al menos un módulo Python en src/fxqa/domain/"
+    scanned_names = {py_file.name for py_file in domain_files}
+    assert {"__init__.py", "models.py", "ports.py"}.issubset(scanned_names)
 
     for py_file in domain_files:
         tree = ast.parse(py_file.read_text(encoding="utf-8"))
