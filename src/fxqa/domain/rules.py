@@ -73,7 +73,13 @@ def parse_decimal_input(raw: str | Decimal, field_name: str) -> Decimal:
 def quantize_monetary(amount: Decimal, field_name: str = "amount") -> Decimal:
     """Cuantiza un importe monetario Decimal a 2 decimales (0.01) con ROUND_HALF_UP."""
     valid = require_finite_decimal(amount, field_name)
-    return valid.quantize(MONETARY_QUANT, rounding=ROUND_HALF_UP)
+    try:
+        return valid.quantize(MONETARY_QUANT, rounding=ROUND_HALF_UP)
+    except InvalidOperation as exc:
+        raise InvalidDecimalInputError(
+            f"El campo '{field_name}' excede la precisión decimal soportada "
+            f"para cuantización monetaria: {valid}."
+        ) from exc
 
 
 def _is_plain_date(value: object) -> bool:
@@ -215,39 +221,39 @@ def evaluate_cashflow_comparison(
         expected = require_finite_decimal(
             expected_quote_amount, "expected_quote_amount"
         )
+        if expected < Decimal(0):
+            return _invalid_comparison_result(
+                "BR-08",
+                f"expected_quote_amount no puede ser negativo (recibido: {expected}).",
+            )
+        expected_q = quantize_monetary(expected, "expected_quote_amount")
     except InvalidDecimalInputError as exc:
         return _invalid_comparison_result("BR-08", exc.explanation)
-    if expected < Decimal(0):
-        return _invalid_comparison_result(
-            "BR-08",
-            f"expected_quote_amount no puede ser negativo (recibido: {expected}).",
-        )
 
     try:
         generated = require_finite_decimal(
             system_generated_quote_amount, "system_generated_quote_amount"
         )
+        if generated < Decimal(0):
+            return _invalid_comparison_result(
+                "BR-08",
+                f"system_generated_quote_amount no puede ser negativo (recibido: {generated}).",
+            )
+        generated_q = quantize_monetary(generated, "system_generated_quote_amount")
     except InvalidDecimalInputError as exc:
         return _invalid_comparison_result("BR-08", exc.explanation)
-    if generated < Decimal(0):
-        return _invalid_comparison_result(
-            "BR-08",
-            f"system_generated_quote_amount no puede ser negativo (recibido: {generated}).",
-        )
 
     try:
         tol = require_finite_decimal(tolerance, "tolerance")
+        if tol < Decimal(0):
+            return _invalid_comparison_result(
+                "BR-09",
+                f"tolerance debe ser mayor o igual a cero (recibido: {tol}).",
+            )
+        tolerance_q = quantize_monetary(tol, "tolerance")
     except InvalidDecimalInputError as exc:
         return _invalid_comparison_result("BR-09", exc.explanation)
-    if tol < Decimal(0):
-        return _invalid_comparison_result(
-            "BR-09",
-            f"tolerance debe ser mayor o igual a cero (recibido: {tol}).",
-        )
 
-    expected_q = quantize_monetary(expected, "expected_quote_amount")
-    generated_q = quantize_monetary(generated, "system_generated_quote_amount")
-    tolerance_q = quantize_monetary(tol, "tolerance")
     difference = quantize_monetary(abs(expected_q - generated_q), "difference")
 
     if difference <= tolerance_q:

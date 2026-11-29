@@ -40,7 +40,11 @@ from fxqa.domain.models import (
     TradeSnapshot,
     ValidationExecution,
 )
-from fxqa.domain.rules import parse_decimal_input, validate_trade
+from fxqa.domain.rules import (
+    parse_decimal_input,
+    require_finite_decimal,
+    validate_trade,
+)
 
 
 class JsonRepository:
@@ -216,13 +220,19 @@ class JsonRepository:
         return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
     @staticmethod
-    def _serialize_trade(trade: FXForwardTrade) -> dict[str, Any]:
+    def _format_decimal_str(value: Decimal, field_name: str) -> str:
+        return str(require_finite_decimal(value, field_name))
+
+    @classmethod
+    def _serialize_trade(cls, trade: FXForwardTrade) -> dict[str, Any]:
         return {
             "trade_id": trade.trade_id,
             "base_currency": trade.base_currency,
             "quote_currency": trade.quote_currency,
-            "base_notional": str(trade.base_notional),
-            "forward_rate": str(trade.forward_rate),
+            "base_notional": cls._format_decimal_str(
+                trade.base_notional, "base_notional"
+            ),
+            "forward_rate": cls._format_decimal_str(trade.forward_rate, "forward_rate"),
             "trade_date": trade.trade_date.isoformat(),
             "settlement_date": trade.settlement_date.isoformat(),
             "side": trade.side.value,
@@ -260,20 +270,33 @@ class JsonRepository:
                 "base_currency": snap.base_currency,
                 "quote_currency": snap.quote_currency,
                 "side": snap.side.value,
-                "base_notional": str(snap.base_notional),
-                "forward_rate": str(snap.forward_rate),
+                "base_notional": cls._format_decimal_str(
+                    snap.base_notional, "trade_snapshot.base_notional"
+                ),
+                "forward_rate": cls._format_decimal_str(
+                    snap.forward_rate, "trade_snapshot.forward_rate"
+                ),
             },
-            "expected_quote_amount": str(execution.expected_quote_amount),
+            "expected_quote_amount": cls._format_decimal_str(
+                execution.expected_quote_amount, "expected_quote_amount"
+            ),
             "system_generated_quote_amount": (
                 None
                 if execution.system_generated_quote_amount is None
-                else str(execution.system_generated_quote_amount)
+                else cls._format_decimal_str(
+                    execution.system_generated_quote_amount,
+                    "system_generated_quote_amount",
+                )
             ),
             "tolerance": (
-                None if execution.tolerance is None else str(execution.tolerance)
+                None
+                if execution.tolerance is None
+                else cls._format_decimal_str(execution.tolerance, "tolerance")
             ),
             "difference": (
-                None if execution.difference is None else str(execution.difference)
+                None
+                if execution.difference is None
+                else cls._format_decimal_str(execution.difference, "difference")
             ),
             "status": execution.status.value,
             "rule_code": execution.rule_code,
@@ -353,8 +376,8 @@ class JsonRepository:
                 f"Registro de ejecución incoherente en {source}: {exc}"
             ) from exc
 
-    @staticmethod
-    def _serialize_defect(defect: QADefect) -> dict[str, Any]:
+    @classmethod
+    def _serialize_defect(cls, defect: QADefect) -> dict[str, Any]:
         return {
             "defect_id": defect.defect_id,
             "trade_id": defect.trade_id,
@@ -362,8 +385,12 @@ class JsonRepository:
             "initial_execution_id": defect.initial_execution_id,
             "latest_execution_id": defect.latest_execution_id,
             "execution_ids": list(defect.execution_ids),
-            "expected_amount": str(defect.expected_amount),
-            "actual_amount": str(defect.actual_amount),
+            "expected_amount": cls._format_decimal_str(
+                defect.expected_amount, "expected_amount"
+            ),
+            "actual_amount": cls._format_decimal_str(
+                defect.actual_amount, "actual_amount"
+            ),
             "severity": defect.severity.value,
             "priority": defect.priority.value,
             "status": defect.status.value,

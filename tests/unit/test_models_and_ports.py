@@ -391,7 +391,9 @@ def test_domain_package_modules_use_only_pure_stdlib_imports() -> None:
     """Verifica vía AST que ningún módulo de src/fxqa/domain/ importa UI, I/O ni otras capas."""
     domain_files = sorted(DOMAIN_DIR.glob("*.py"))
     scanned_names = {py_file.name for py_file in domain_files}
-    assert {"__init__.py", "models.py", "ports.py"}.issubset(scanned_names)
+    assert {"__init__.py", "models.py", "ports.py", "rules.py", "cashflow.py"}.issubset(
+        scanned_names
+    )
 
     for py_file in domain_files:
         tree = ast.parse(py_file.read_text(encoding="utf-8"))
@@ -399,7 +401,7 @@ def test_domain_package_modules_use_only_pure_stdlib_imports() -> None:
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
-                    imported_roots.add(alias.name.split(".")[0])
+                    imported_roots.update(alias.name.split("."))
             elif isinstance(node, ast.ImportFrom) and node.module:
                 imported_roots.update(node.module.split("."))
 

@@ -698,3 +698,41 @@ def test_property_3_comparison_symmetry_and_tolerance_frontier() -> None:
             )
             assert below_boundary.status is ExecutionStatus.FAIL
             assert below_boundary.rule_code == "AMOUNT_MISMATCH"
+
+
+@pytest.mark.parametrize(
+    "extreme_val",
+    [Decimal("1e26"), Decimal("9" * 30)],
+)
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:4.1",
+    "fase-1-dominio-y-persistencia:4.2",
+    "fase-1-dominio-y-persistencia:NFR-1",
+)
+def test_quantize_monetary_and_comparison_handle_extreme_decimals_safely(
+    extreme_val: Decimal,
+) -> None:
+    """Verifica manejo seguro de Decimal finitos >= 1e26 sin InvalidOperation no controlada."""
+    with pytest.raises(InvalidDecimalInputError, match="precisión decimal"):
+        quantize_monetary(extreme_val, "amount")
+
+    res_exp = evaluate_cashflow_comparison(
+        extreme_val, Decimal("110000.00"), Decimal("0.01")
+    )
+    assert res_exp.status is ExecutionStatus.INVALID
+    assert res_exp.rule_code == "BR-08"
+    assert res_exp.difference is None
+
+    res_gen = evaluate_cashflow_comparison(
+        Decimal("110000.00"), extreme_val, Decimal("0.01")
+    )
+    assert res_gen.status is ExecutionStatus.INVALID
+    assert res_gen.rule_code == "BR-08"
+    assert res_gen.difference is None
+
+    res_tol = evaluate_cashflow_comparison(
+        Decimal("110000.00"), Decimal("110000.00"), extreme_val
+    )
+    assert res_tol.status is ExecutionStatus.INVALID
+    assert res_tol.rule_code == "BR-09"
+    assert res_tol.difference is None

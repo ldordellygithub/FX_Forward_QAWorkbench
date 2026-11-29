@@ -31,6 +31,7 @@ from fxqa.domain import (
     ForwardSide,
     FXForwardTrade,
     FXQARepository,
+    InvalidDecimalInputError,
     InvalidTradeError,
     QADefect,
     RepositoryCorruptionError,
@@ -124,6 +125,15 @@ def _make_defect(
 # ----------------------------------------------------------------------
 
 
+def _snapshot_data_dir() -> tuple[bool, list[tuple[str, int]]]:
+    """Captura el estado previo de REPO_ROOT/data sin asumir que la carpeta no exista."""
+    data_dir = REPO_ROOT / "data"
+    if not data_dir.exists():
+        return (False, [])
+    entries = sorted((p.name, p.stat().st_mtime_ns) for p in data_dir.iterdir())
+    return (True, entries)
+
+
 @pytest.mark.req(
     "fase-1-dominio-y-persistencia:5.1",
     "fase-1-dominio-y-persistencia:7.3",
@@ -134,6 +144,7 @@ def test_json_repository_missing_files_returns_empty_and_creates_base_dir(
     tmp_path: Path,
 ) -> None:
     """Verifica inicialización automática de base_dir, listas [] y cumplimiento de Protocol."""
+    data_before = _snapshot_data_dir()
     nested_dir = tmp_path / "nested" / "session_store"
     assert not nested_dir.exists()
 
@@ -150,7 +161,7 @@ def test_json_repository_missing_files_returns_empty_and_creates_base_dir(
     assert repo.get_execution("EXE-9999") is None
     assert repo.get_defect("DEF-9999") is None
     assert repo.exists_trade_id("FX-NONE") is False
-    assert not (REPO_ROOT / "data").exists()
+    assert _snapshot_data_dir() == data_before
 
     with pytest.raises(ValueError, match="max_records_per_file"):
         JsonRepository(tmp_path / "bad", max_records_per_file=0)
@@ -816,7 +827,7 @@ def test_property_6_atomic_write_preserves_file_and_cleans_tmp_on_fsync_error(
             repo.save_defect(_make_defect(trade_id="FX-NEW"))
 
     assert target.read_bytes() == original_bytes
-    assert list(tmp_path.glob("*.tmp")) == []
+    assert [p.name for p in tmp_path.iterdir()] == [target.name]
 
 
 @pytest.mark.parametrize(
@@ -862,4 +873,32 @@ def test_property_6_atomic_write_preserves_file_and_cleans_tmp_on_replace_error(
             repo.save_defect(_make_defect(trade_id="FX-NEW"))
 
     assert target.read_bytes() == original_bytes
-    assert list(tmp_path.glob("*.tmp")) == []
+    assert [p.name for p in tmp_path.iterdir()] == [target.name]
+
+
+@pytest.mark.parametrize(
+    "bad_decimal",
+    [Decimal("NaN"), Decimal("Infinity"), 110000.0],
+)
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:5.3",
+    "fase-1-dominio-y-persistencia:6.1",
+    "fase-1-dominio-y-persistencia:6.3",
+    "fase-1-dominio-y-persistencia:7.3",
+)
+def test_json_repository_rejects_non_finite_or_float_decimals_on_execution_and_defect_write(
+    tmp_path: Path,
+    bad_decimal: Any,
+) -> None:
+    """Verifica que append_execution y save_defect bloqueen float/NaN/Infinity antes de escribir."""
+    repo = JsonRepository(tmp_path)
+
+    bad_exec = _make_execution(generated=bad_decimal)
+    with pytest.raises(InvalidDecimalInputError):
+        repo.append_execution(bad_exec)
+    assert not (tmp_path / JsonRepository.EXECUTIONS_FILENAME).exists()
+
+    bad_defect = replace(_make_defect(), actual_amount=bad_decimal)
+    with pytest.raises(InvalidDecimalInputError):
+        repo.save_defect(bad_defect)
+    assert not (tmp_path / JsonRepository.DEFECTS_FILENAME).exists()

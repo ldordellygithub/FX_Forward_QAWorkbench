@@ -80,6 +80,18 @@
 
 - [x] 9. Checkpoint: ejecutar todas las pruebas (`.venv/bin/pytest --cov=src/fxqa --cov-report=term-missing`), `ruff check`, `ruff format --check`, `mypy src/fxqa`, `kspec diagrams check`, `kspec lint fase-1-dominio-y-persistencia`, regenerar la matriz (`kspec trace`) y confirmar `kspec trace check` en verde sin tocar `data/`
 
+- [x] 10. Proteger `quantize_monetary()` y `evaluate_cashflow_comparison()` frente a `Decimal` extremos (`>= 1e26`)
+  - Capturar `decimal.InvalidOperation` en `quantize_monetary()` lanzando `InvalidDecimalInputError` y manejarlo dentro de `evaluate_cashflow_comparison()` devolviendo `INVALID` (`BR-08`/`BR-09`), con pruebas parametrizadas en `tests/unit/test_rules.py` etiquetadas con `@pytest.mark.req`.
+  - _Requirements: 4.1, 4.2, NFR-1_
+
+- [x] 11. Validar `Decimal` finitos en los serializadores de `JsonRepository` (`_serialize_execution` y `_serialize_defect`)
+  - Introducir `_format_decimal_str(value, field_name)` respaldado por `require_finite_decimal()` en `src/fxqa/repositories/json_repository.py` para impedir persistir `float`/`NaN`/`Infinity` en `executions.json` o `defects.json`, y añadir prueba de integración en `tests/integration/test_json_repository.py` etiquetada con `@pytest.mark.req`.
+  - _Requirements: 5.3, 6.1, 6.3, 7.3_
+
+- [x] 12. Endurecer aserciones de aislamiento en pruebas (`data/`, dotfiles `.tmp` y AST completo de `domain/`)
+  - Reemplazar `assert not (REPO_ROOT / "data").exists()` por comparación de snapshot antes/después de `data/`, verificar `[p.name for p in tmp_path.iterdir()] == [target.name]` en `Property 6` (`tests/integration/test_json_repository.py`) y ampliar el AST de `tests/unit/test_models_and_ports.py` a `alias.name.split(".")` y los 5 módulos de `src/fxqa/domain/`.
+  - _Requirements: 5.4, 7.3, NFR-3_
+
 ## Execution Order
 Olas de tareas. Las tareas de una misma ola no dependen entre sí y pueden hacerse en paralelo.
 
@@ -93,3 +105,4 @@ Olas de tareas. Las tareas de una misma ola no dependen entre sí y pueden hacer
 | 6 | 6 | ola 5 |
 | 7 | 7, 8 | ola 6 |
 | 8 | 9 | ola 7 |
+| 9 | 10, 11, 12 | ola 8 |
