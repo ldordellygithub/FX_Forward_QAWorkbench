@@ -29,8 +29,22 @@ from fxqa.domain.ports import (
     RepositoryProtocol,
     TradeRepository,
 )
+from fxqa.domain.rules import (
+    DEFAULT_TOLERANCE,
+    MAX_TRADE_ID_LENGTH,
+    MONETARY_QUANT,
+    SUPPORTED_CURRENCIES,
+    parse_decimal_input,
+    quantize_monetary,
+    require_finite_decimal,
+    validate_trade,
+)
 
 __all__ = [
+    "DEFAULT_TOLERANCE",
+    "MAX_TRADE_ID_LENGTH",
+    "MONETARY_QUANT",
+    "SUPPORTED_CURRENCIES",
     "CashflowResult",
     "ComparisonResult",
     "DefectPriority",
@@ -56,4 +70,8 @@ __all__ = [
     "TradeSnapshot",
     "ValidationExecution",
     "ValidationResult",
+    "parse_decimal_input",
+    "quantize_monetary",
+    "require_finite_decimal",
+    "validate_trade",
 ]

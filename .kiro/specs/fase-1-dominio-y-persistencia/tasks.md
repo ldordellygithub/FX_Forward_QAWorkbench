@@ -21,7 +21,7 @@
 - [ ] 3. Implementar reglas contractuales `BR-01`..`BR-10`, parseo `Decimal` y clasificación de severidad
   - Construir `src/fxqa/domain/rules.py` y su suite unitaria parametrizada y basada en propiedades.
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 4.1, 4.2, 4.3, 4.4, 4.5, NFR-1, NFR-3_
-  - [ ] 3.1 Implementar en `src/fxqa/domain/rules.py` las constantes (`SUPPORTED_CURRENCIES`, `MONETARY_QUANT`, `DEFAULT_TOLERANCE`, `MAX_TRADE_ID_LENGTH`), `require_finite_decimal()`, `parse_decimal_input()`, `quantize_monetary()` (`Decimal("0.01")`, `ROUND_HALF_UP`) y `validate_trade()` evaluando `BR-01`..`BR-07` en orden determinista (incluyendo rechazo de `trade_id` con espacios iniciales/finales y sin mutar `FXForwardTrade`)
+  - [x] 3.1 Implementar en `src/fxqa/domain/rules.py` las constantes (`SUPPORTED_CURRENCIES`, `MONETARY_QUANT`, `DEFAULT_TOLERANCE`, `MAX_TRADE_ID_LENGTH`), `require_finite_decimal()`, `parse_decimal_input()`, `quantize_monetary()` (`Decimal("0.01")`, `ROUND_HALF_UP`) y `validate_trade()` evaluando `BR-01`..`BR-07` en orden determinista (incluyendo rechazo de `trade_id` con espacios iniciales/finales y sin mutar `FXForwardTrade`)
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, NFR-3_
   - [ ] 3.2 Implementar `evaluate_cashflow_comparison()` (`BR-08`..`BR-10`, cuantización `0.01` `ROUND_HALF_UP`, catálogo cerrado de `rule_code`: `"OK"`, `"AMOUNT_MISMATCH"`, `"BR-08"`, `"BR-09"`) y `classify_defect_severity()` (tramos de `ADR-0005` y rama segura cuando `expected_quote_amount == Decimal("0.00")` sin división por cero)
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, NFR-3_
