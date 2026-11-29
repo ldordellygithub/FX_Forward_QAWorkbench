@@ -38,7 +38,7 @@
     - _Requirements: 2.5, 3.1, 3.2, 3.3, 3.4, 3.5, NFR-3_
   - [x] 4.2 Escribir pruebas unitarias en `tests/unit/test_cashflow.py` etiquetadas con `@pytest.mark.req("fase-1-dominio-y-persistencia:...")` cubriendo `2.5`, `3.1`..`3.5`, `NFR-1` y `NFR-2` (`BUY_BASE`/`SELL_BASE`, redondeo `ROUND_HALF_UP` en `.005`, coherencia con nominal sub-centavo `100000.005`, preservación de tasas de 4–6 decimales `1.1025`/`1.102555`, rechazo estricto de `float`/`bool`/`NaN`/`Infinity` y benchmark `< 100 ms`)
     - _Requirements: 2.5, 3.1, 3.2, 3.3, 3.4, 3.5, NFR-1, NFR-2_
-  - [ ] 4.3 Añadir prueba basada en propiedades (generador determinista en Pytest sin dependencias externas) en `tests/unit/test_cashflow.py` etiquetada con `@pytest.mark.req(...)` verificando determinismo, no mutación de `trade` y exactitud `Decimal` del cálculo `expected_quote_amount`
+  - [x] 4.3 Añadir prueba basada en propiedades (generador determinista en Pytest sin dependencias externas) en `tests/unit/test_cashflow.py` etiquetada con `@pytest.mark.req(...)` verificando determinismo, no mutación de `trade` y exactitud `Decimal` del cálculo `expected_quote_amount`
     - _Property: 1_
     - _Requirements: 2.5, 3.1, 3.2_
   - [ ] 4.4 Añadir prueba basada en propiedades (generador determinista en Pytest sin dependencias externas) en `tests/unit/test_cashflow.py` etiquetada con `@pytest.mark.req(...)` verificando la dualidad exacta de patas `(receive_currency, receive_amount)` ↔ `(pay_currency, pay_amount)` entre `BUY_BASE` y `SELL_BASE`

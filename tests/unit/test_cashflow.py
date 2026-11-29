@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import random
 import time
 from dataclasses import replace
-from datetime import date
-from decimal import Decimal
+from datetime import date, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 import pytest
 
 from fxqa.domain import (
+    SUPPORTED_CURRENCIES,
     CashflowCalculator,
     ForwardSide,
     FXForwardTrade,
@@ -256,3 +258,84 @@ def test_validation_and_cashflow_calculation_latency_under_100ms() -> None:
     assert validation.is_valid is True
     assert result.expected_quote_amount == Decimal("110255.50")
     assert elapsed_ms < 100.0, f"Latencia excedió 100 ms: {elapsed_ms:.3f} ms"
+
+
+def _random_positive_decimal(
+    rng: random.Random,
+    min_whole: int,
+    max_whole: int,
+    scales: tuple[int, ...],
+) -> Decimal:
+    """Genera un Decimal estrictamente positivo determinista con la escala solicitada."""
+    scale = rng.choice(scales)
+    whole = rng.randint(min_whole, max_whole)
+    if scale == 0:
+        return Decimal(max(whole, 1))
+    frac = rng.randint(1 if whole == 0 else 0, (10**scale) - 1)
+    return Decimal(f"{whole}.{frac:0{scale}d}")
+
+
+def _random_valid_trade(rng: random.Random, idx: int) -> FXForwardTrade:
+    """Genera un FXForwardTrade válido determinista con forward_rate de 1 a 6 decimales."""
+    base_ccy, quote_ccy = rng.sample(sorted(SUPPORTED_CURRENCIES), 2)
+    trade_dt = date(2026, 1, 1) + timedelta(days=rng.randint(0, 300))
+    settlement_dt = trade_dt + timedelta(days=rng.randint(1, 180))
+    return FXForwardTrade(
+        trade_id=f"FX-PROP-{idx:04d}",
+        base_currency=base_ccy,
+        quote_currency=quote_ccy,
+        base_notional=_random_positive_decimal(rng, 1, 5_000_000, (0, 1, 2, 3)),
+        forward_rate=_random_positive_decimal(rng, 0, 2, (1, 2, 3, 4, 5, 6)),
+        trade_date=trade_dt,
+        settlement_date=settlement_dt,
+        side=rng.choice((ForwardSide.BUY_BASE, ForwardSide.SELL_BASE)),
+    )
+
+
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:2.5",
+    "fase-1-dominio-y-persistencia:3.1",
+    "fase-1-dominio-y-persistencia:3.2",
+)
+def test_property_1_cashflow_determinism_and_decimal_accuracy() -> None:
+    """Property 1: determinismo, no mutación y exactitud Decimal sin truncar forward_rate."""
+    rng = random.Random(2026112901)
+    calculator = CashflowCalculator()
+
+    for idx in range(200):
+        trade = _random_valid_trade(rng, idx)
+        before = (
+            trade.base_notional,
+            str(trade.base_notional),
+            trade.forward_rate,
+            str(trade.forward_rate),
+            trade.side,
+        )
+
+        first = calculator.calculate(trade)
+        second = calculator.calculate(trade)
+
+        # Determinismo exacto y no mutación del contrato original
+        assert first == second
+        assert (
+            trade.base_notional,
+            str(trade.base_notional),
+            trade.forward_rate,
+            str(trade.forward_rate),
+            trade.side,
+        ) == before
+
+        # Tipos estrictamente Decimal (jamás float) y escala exacta de 2 decimales
+        assert type(first.expected_quote_amount) is Decimal
+        assert type(first.receive_amount) is Decimal
+        assert type(first.pay_amount) is Decimal
+        assert first.expected_quote_amount.as_tuple().exponent == -2
+
+        # Fórmula exacta ADR-0003 + D2: quantize(quantize(notional) * rate exacto)
+        notional_q = trade.base_notional.quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+        expected_q = (notional_q * trade.forward_rate).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+        assert first.expected_quote_amount == expected_q
