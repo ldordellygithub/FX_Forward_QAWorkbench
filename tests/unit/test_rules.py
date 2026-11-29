@@ -14,10 +14,14 @@ from fxqa.domain import (
     MAX_TRADE_ID_LENGTH,
     MONETARY_QUANT,
     SUPPORTED_CURRENCIES,
+    DefectPriority,
+    DefectSeverity,
     ExecutionStatus,
     ForwardSide,
     FXForwardTrade,
     InvalidDecimalInputError,
+    classify_defect_severity,
+    evaluate_cashflow_comparison,
     parse_decimal_input,
     quantize_monetary,
     require_finite_decimal,
@@ -274,3 +278,182 @@ def test_validate_trade_approves_valid_contract_without_mutating_or_using_float(
     assert isinstance(trade_64.base_notional, Decimal)
     assert isinstance(trade_64.forward_rate, Decimal)
     assert str(trade_64.forward_rate) == "1.102555"
+
+
+@pytest.mark.req("fase-1-dominio-y-persistencia:4.1")
+@pytest.mark.parametrize(
+    ("expected", "generated", "tolerance", "expected_code"),
+    [
+        (Decimal("110000.00"), Decimal("110000.00"), Decimal("-0.01"), "BR-09"),
+        (Decimal("110000.00"), Decimal("110000.00"), Decimal("NaN"), "BR-09"),
+        (Decimal("110000.00"), Decimal("110000.00"), Decimal("Infinity"), "BR-09"),
+        (Decimal("110000.00"), Decimal("110000.00"), 0.01, "BR-09"),
+        (Decimal("110000.00"), Decimal("-1.00"), Decimal("0.01"), "BR-08"),
+        (Decimal("110000.00"), Decimal("NaN"), Decimal("0.01"), "BR-08"),
+        (Decimal("110000.00"), Decimal("Infinity"), Decimal("0.01"), "BR-08"),
+        (Decimal("110000.00"), 110000.0, Decimal("0.01"), "BR-08"),
+        (Decimal("-1.00"), Decimal("110000.00"), Decimal("0.01"), "BR-08"),
+        (Decimal("NaN"), Decimal("110000.00"), Decimal("0.01"), "BR-08"),
+    ],
+)
+def test_evaluate_cashflow_comparison_invalid_inputs_return_invalid(
+    expected: Any,
+    generated: Any,
+    tolerance: Any,
+    expected_code: str,
+) -> None:
+    """Verifica BR-08/BR-09: entradas negativas, float o no finitas devuelven INVALID."""
+    result = evaluate_cashflow_comparison(expected, generated, tolerance)
+
+    assert result.status is ExecutionStatus.INVALID
+    assert result.rule_code == expected_code
+    assert result.difference is None
+    assert result.explanation
+
+
+@pytest.mark.req("fase-1-dominio-y-persistencia:4.2")
+def test_evaluate_cashflow_comparison_quantizes_and_computes_abs_difference() -> None:
+    """Verifica BR-10: cuantización 0.01 ROUND_HALF_UP y diferencia absoluta exacta."""
+    result = evaluate_cashflow_comparison(
+        expected_quote_amount=Decimal("100.005"),
+        system_generated_quote_amount=Decimal("100.034"),
+        tolerance=Decimal("0.01"),
+    )
+
+    # 100.005 -> 100.01; 100.034 -> 100.03; abs(100.01 - 100.03) = 0.02
+    assert result.difference == Decimal("0.02")
+    assert str(result.difference) == "0.02"
+    assert result.status is ExecutionStatus.FAIL
+    assert result.rule_code == "AMOUNT_MISMATCH"
+
+
+@pytest.mark.req("fase-1-dominio-y-persistencia:4.3")
+@pytest.mark.parametrize(
+    ("expected", "generated", "tolerance", "expected_diff"),
+    [
+        (Decimal("110000.00"), Decimal("110000.00"), Decimal(0), Decimal("0.00")),
+        (Decimal("110000.00"), Decimal("110000.01"), Decimal("0.01"), Decimal("0.01")),
+        (Decimal("110000.00"), Decimal("109999.99"), Decimal("0.01"), Decimal("0.01")),
+    ],
+)
+def test_evaluate_cashflow_comparison_within_or_equal_tolerance_returns_pass(
+    expected: Decimal,
+    generated: Decimal,
+    tolerance: Decimal,
+    expected_diff: Decimal,
+) -> None:
+    """Verifica que difference <= tolerance (incluido borde exacto) devuelve PASS / OK."""
+    result = evaluate_cashflow_comparison(expected, generated, tolerance)
+
+    assert result.status is ExecutionStatus.PASS
+    assert result.rule_code == "OK"
+    assert result.difference == expected_diff
+    assert result.explanation
+
+
+@pytest.mark.req("fase-1-dominio-y-persistencia:4.4")
+def test_evaluate_cashflow_comparison_eur_usd_reference_scenario_returns_fail() -> None:
+    """Verifica escenario de referencia EUR/USD: esperado 110000 vs generado 111000."""
+    result = evaluate_cashflow_comparison(
+        expected_quote_amount=Decimal("110000.00"),
+        system_generated_quote_amount=Decimal("111000.00"),
+        tolerance=Decimal("0.01"),
+    )
+
+    assert result.status is ExecutionStatus.FAIL
+    assert result.rule_code == "AMOUNT_MISMATCH"
+    assert result.difference == Decimal("1000.00")
+    assert "1000.00" in result.explanation
+
+
+@pytest.mark.req("fase-1-dominio-y-persistencia:4.5")
+@pytest.mark.parametrize(
+    ("expected", "difference", "expected_severity", "expected_priority"),
+    [
+        # Escenario de referencia EUR/USD (>= 1000.00 absoluto -> CRITICAL / HIGH)
+        (
+            Decimal("110000.00"),
+            Decimal("1000.00"),
+            DefectSeverity.CRITICAL,
+            DefectPriority.HIGH,
+        ),
+        # >= 5 % relativo -> CRITICAL / HIGH
+        (
+            Decimal("1000.00"),
+            Decimal("50.00"),
+            DefectSeverity.CRITICAL,
+            DefectPriority.HIGH,
+        ),
+        # >= 500.00 absoluto -> HIGH / HIGH
+        (
+            Decimal("110000.00"),
+            Decimal("500.00"),
+            DefectSeverity.HIGH,
+            DefectPriority.HIGH,
+        ),
+        # >= 1 % relativo -> HIGH / HIGH
+        (
+            Decimal("10000.00"),
+            Decimal("100.00"),
+            DefectSeverity.HIGH,
+            DefectPriority.HIGH,
+        ),
+        # >= 0.1 % relativo -> MEDIUM / MEDIUM
+        (
+            Decimal("100000.00"),
+            Decimal("100.00"),
+            DefectSeverity.MEDIUM,
+            DefectPriority.MEDIUM,
+        ),
+        # < 0.1 % relativo -> LOW / LOW
+        (
+            Decimal("100000.00"),
+            Decimal("50.00"),
+            DefectSeverity.LOW,
+            DefectPriority.LOW,
+        ),
+        # Borde expected == 0 (sin división por cero)
+        (
+            Decimal("0.00"),
+            Decimal("1000.00"),
+            DefectSeverity.CRITICAL,
+            DefectPriority.HIGH,
+        ),
+        (
+            Decimal("0.00"),
+            Decimal("500.00"),
+            DefectSeverity.HIGH,
+            DefectPriority.HIGH,
+        ),
+        (
+            Decimal("0.00"),
+            Decimal("10.00"),
+            DefectSeverity.MEDIUM,
+            DefectPriority.MEDIUM,
+        ),
+        (
+            Decimal("0.00"),
+            Decimal("0.00"),
+            DefectSeverity.LOW,
+            DefectPriority.LOW,
+        ),
+    ],
+)
+def test_classify_defect_severity_thresholds_and_zero_expected_edge(
+    expected: Decimal,
+    difference: Decimal,
+    expected_severity: DefectSeverity,
+    expected_priority: DefectPriority,
+) -> None:
+    """Verifica todos los tramos de severidad/prioridad de ADR-0005 y borde expected == 0."""
+    severity, priority = classify_defect_severity(expected, difference)
+
+    assert severity is expected_severity
+    assert priority is expected_priority
+
+
+@pytest.mark.req("fase-1-dominio-y-persistencia:4.5")
+def test_classify_defect_severity_rejects_negative_expected() -> None:
+    """Verifica que classify_defect_severity rechace expected_quote_amount negativo."""
+    with pytest.raises(InvalidDecimalInputError):
+        classify_defect_severity(Decimal("-1.00"), Decimal("10.00"))

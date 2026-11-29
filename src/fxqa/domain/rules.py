@@ -1,4 +1,4 @@
-"""Reglas contractuales (BR-01..BR-07) y validación estricta Decimal para FX Forward.
+"""Reglas contractuales (BR-01..BR-10), comparación y severidad para FX Forward.
 
 Este módulo depende exclusivamente de la biblioteca estándar de Python y fxqa.domain.models.
 Prohíbe el uso de float en toda entrada o cálculo monetario (ADR-0003).
@@ -10,6 +10,9 @@ from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from fxqa.domain.models import (
+    ComparisonResult,
+    DefectPriority,
+    DefectSeverity,
     ExecutionStatus,
     ForwardSide,
     FXForwardTrade,
@@ -21,6 +24,12 @@ SUPPORTED_CURRENCIES: frozenset[str] = frozenset({"EUR", "USD", "GBP", "CHF", "C
 MONETARY_QUANT: Decimal = Decimal("0.01")
 DEFAULT_TOLERANCE: Decimal = Decimal("0.01")
 MAX_TRADE_ID_LENGTH: int = 64
+
+_CRITICAL_ABS_THRESHOLD: Decimal = Decimal("1000.00")
+_HIGH_ABS_THRESHOLD: Decimal = Decimal("500.00")
+_CRITICAL_PCT_THRESHOLD: Decimal = Decimal(5)
+_HIGH_PCT_THRESHOLD: Decimal = Decimal(1)
+_MEDIUM_PCT_THRESHOLD: Decimal = Decimal("0.1")
 
 
 def require_finite_decimal(value: object, field_name: str) -> Decimal:
@@ -185,3 +194,112 @@ def validate_trade(trade: FXForwardTrade) -> ValidationResult:
         rule_code="OK",
         explanation="Operación FX Forward válida según reglas contractuales BR-01..BR-07.",
     )
+
+
+def _invalid_comparison_result(rule_code: str, explanation: str) -> ComparisonResult:
+    return ComparisonResult(
+        status=ExecutionStatus.INVALID,
+        rule_code=rule_code,
+        difference=None,
+        explanation=explanation,
+    )
+
+
+def evaluate_cashflow_comparison(
+    expected_quote_amount: Decimal,
+    system_generated_quote_amount: Decimal,
+    tolerance: Decimal = DEFAULT_TOLERANCE,
+) -> ComparisonResult:
+    """Evalúa BR-08..BR-10 comparando importe esperado vs generado con tolerancia Decimal."""
+    try:
+        expected = require_finite_decimal(
+            expected_quote_amount, "expected_quote_amount"
+        )
+    except InvalidDecimalInputError as exc:
+        return _invalid_comparison_result("BR-08", exc.explanation)
+    if expected < Decimal(0):
+        return _invalid_comparison_result(
+            "BR-08",
+            f"expected_quote_amount no puede ser negativo (recibido: {expected}).",
+        )
+
+    try:
+        generated = require_finite_decimal(
+            system_generated_quote_amount, "system_generated_quote_amount"
+        )
+    except InvalidDecimalInputError as exc:
+        return _invalid_comparison_result("BR-08", exc.explanation)
+    if generated < Decimal(0):
+        return _invalid_comparison_result(
+            "BR-08",
+            f"system_generated_quote_amount no puede ser negativo (recibido: {generated}).",
+        )
+
+    try:
+        tol = require_finite_decimal(tolerance, "tolerance")
+    except InvalidDecimalInputError as exc:
+        return _invalid_comparison_result("BR-09", exc.explanation)
+    if tol < Decimal(0):
+        return _invalid_comparison_result(
+            "BR-09",
+            f"tolerance debe ser mayor o igual a cero (recibido: {tol}).",
+        )
+
+    expected_q = quantize_monetary(expected, "expected_quote_amount")
+    generated_q = quantize_monetary(generated, "system_generated_quote_amount")
+    tolerance_q = quantize_monetary(tol, "tolerance")
+    difference = quantize_monetary(abs(expected_q - generated_q), "difference")
+
+    if difference <= tolerance_q:
+        return ComparisonResult(
+            status=ExecutionStatus.PASS,
+            rule_code="OK",
+            difference=difference,
+            explanation=(
+                f"Diferencia {difference} dentro de la tolerancia configurada ({tolerance_q})."
+            ),
+        )
+
+    return ComparisonResult(
+        status=ExecutionStatus.FAIL,
+        rule_code="AMOUNT_MISMATCH",
+        difference=difference,
+        explanation=(
+            f"Desviación detectada (AMOUNT_MISMATCH): esperado {expected_q}, "
+            f"generado {generated_q}, diferencia {difference} supera tolerancia {tolerance_q}."
+        ),
+    )
+
+
+def classify_defect_severity(
+    expected_quote_amount: Decimal,
+    difference: Decimal,
+) -> tuple[DefectSeverity, DefectPriority]:
+    """Clasifica determinísticamente severidad y prioridad según umbrales de ADR-0005."""
+    expected = require_finite_decimal(expected_quote_amount, "expected_quote_amount")
+    if expected < Decimal(0):
+        raise InvalidDecimalInputError(
+            f"expected_quote_amount no puede ser negativo (recibido: {expected})."
+        )
+    diff = require_finite_decimal(difference, "difference")
+
+    expected_q = quantize_monetary(expected, "expected_quote_amount")
+    diff_q = quantize_monetary(abs(diff), "difference")
+
+    if expected_q == Decimal(0):
+        if diff_q >= _CRITICAL_ABS_THRESHOLD:
+            return (DefectSeverity.CRITICAL, DefectPriority.HIGH)
+        if diff_q >= _HIGH_ABS_THRESHOLD:
+            return (DefectSeverity.HIGH, DefectPriority.HIGH)
+        if diff_q > Decimal(0):
+            return (DefectSeverity.MEDIUM, DefectPriority.MEDIUM)
+        return (DefectSeverity.LOW, DefectPriority.LOW)
+
+    pct = (diff_q / expected_q) * Decimal(100)
+    if pct >= _CRITICAL_PCT_THRESHOLD or diff_q >= _CRITICAL_ABS_THRESHOLD:
+        return (DefectSeverity.CRITICAL, DefectPriority.HIGH)
+    if pct >= _HIGH_PCT_THRESHOLD or diff_q >= _HIGH_ABS_THRESHOLD:
+        return (DefectSeverity.HIGH, DefectPriority.HIGH)
+    if pct >= _MEDIUM_PCT_THRESHOLD:
+        return (DefectSeverity.MEDIUM, DefectPriority.MEDIUM)
+    return (DefectSeverity.LOW, DefectPriority.LOW)
