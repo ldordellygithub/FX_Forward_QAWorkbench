@@ -66,6 +66,15 @@ class DefectRepository(Protocol):
 
 
 @runtime_checkable
+class ResettableRepository(Protocol):
+    """Puerto segregado para vaciar cada colección en demos y pruebas."""
+
+    def clear_all(self) -> None:
+        """Limpia las colecciones de trades, ejecuciones y defectos."""
+        ...
+
+
+@runtime_checkable
 class FXQARepository(TradeRepository, ExecutionRepository, DefectRepository, Protocol):
     """Protocolo compuesto que unifica los tres puertos de persistencia del MVP."""
 

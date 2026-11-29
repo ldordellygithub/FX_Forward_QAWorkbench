@@ -9,10 +9,12 @@ Estado: ✅ prueba etiquetada y tareas hechas · 📝 verificación manual justi
 | Fase | Spec | Estado | Criterios | Con prueba | Manuales | Sin verificar | Cobertura |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | [fase-1-dominio-y-persistencia](#fase-1-dominio-y-persistencia) | en curso | 37 | 37 | 0 | 0 | 100 % |
+| 2 | [fase-2-servicios-de-aplicacion](#fase-2-servicios-de-aplicacion) | en curso | 35 | 8 | 0 | 27 | 22 % |
 
 | Fase | Specs | Criterios verificados |
 | --- | --- | --- |
 | 1 | 1 | 37/37 (100 %) |
+| 2 | 1 | 8/35 (22 %) |
 
 ## fase-1-dominio-y-persistencia
 
@@ -57,6 +59,48 @@ Estado: ✅ prueba etiquetada y tareas hechas · 📝 verificación manual justi
 | NFR | NFR-2 | `src/fxqa/domain/cashflow.py`, `src/fxqa/domain/rules.py`, `src/fxqa/repositories/json_repository.py` | D2, D5, ADR 0004 | 4 ✓, 4.2 ✓, 6 ✓, 6.3 ✓, 8* ○ | `tests/integration/test_json_repository.py::test_json_repository_500_records_read_and_atomic_write_latency`<br>`tests/unit/test_cashflow.py::test_validation_and_cashflow_calculation_latency_under_100ms` | ✅ |
 | NFR | NFR-3 | `src/fxqa/domain/`, `src/fxqa/repositories/`, `tests/unit/test_models_and_ports.py` | D1, D3, ADR 0002 | 1 ✓, 1.1 ✓, 1.2 ✓, 2 ✓, 2.1 ✓, 2.2 ✓, 2.3 ✓, 3 ✓, 3.1 ✓, 3.2 ✓, 4 ✓, 4.1 ✓, 6 ✓, 6.1 ✓, 6.2 ✓, 7 ✓, 7.1 ✓, 7.2 ✓, 12 ✓ | `tests/integration/test_json_repository.py::test_json_repository_missing_files_returns_empty_and_creates_base_dir`<br>`tests/unit/test_models_and_ports.py::test_domain_package_modules_use_only_pure_stdlib_imports`<br>`tests/unit/test_project_config.py::test_base_packages_are_importable_from_src_pythonpath`<br>`tests/unit/test_project_config.py::test_quality_tools_ruff_and_mypy_are_available_in_active_env` | ✅ |
 | NFR | NFR-4 | `src/fxqa/repositories/json_repository.py` | D5, ADR 0004, ADR 0006 | 6 ✓, 6.1 ✓, 6.3 ✓ | `tests/integration/test_json_repository.py::test_json_repository_blocks_path_traversal_attempts` | ✅ |
+
+## fase-2-servicios-de-aplicacion
+
+[Requisitos](../.kiro/specs/fase-2-servicios-de-aplicacion/requirements.md) · [Diseño](../.kiro/specs/fase-2-servicios-de-aplicacion/design.md) · [Tareas](../.kiro/specs/fase-2-servicios-de-aplicacion/tasks.md) · 8/35 criterios verificados (22 %) · en curso · tareas 1/24
+
+| Requisito | Criterio | Componentes | Decisiones | Tareas | Pruebas | Estado |
+| --- | --- | --- | --- | --- | --- | --- |
+| **1** · `ValidationService` to validate contractual rules `BR-01` th | 1.1 | `ValidationService`, `TradeRegistrationResult`, `fxqa.domain.rules`, `fxqa.domain.ports.TradeRepository` | D1, D5, ADR 0002, ADR 0003 | 2 ○, 2.1 ○, 2.2 ○ | — | ❌ |
+| 1 | 1.2 | `ValidationService`, `TradeRegistrationResult`, `fxqa.domain.rules`, `fxqa.domain.ports.TradeRepository` | D1, D5, ADR 0002, ADR 0003 | 2 ○, 2.1 ○, 2.2 ○, 2.3 ○ | — | ❌ |
+| 1 | 1.3 | `ValidationService`, `TradeRegistrationResult`, `fxqa.domain.rules`, `fxqa.domain.ports.TradeRepository` | D1, D5, ADR 0002, ADR 0003 | 2 ○, 2.1 ○, 2.2 ○, 2.3 ○ | — | ❌ |
+| 1 | 1.4 | `ValidationService`, `TradeRegistrationResult`, `fxqa.domain.rules`, `fxqa.domain.ports.TradeRepository` | D1, D5, ADR 0002, ADR 0003 | 2 ○, 2.1 ○, 2.2 ○, 2.3 ○ | — | ❌ |
+| 1 | 1.5 | `ValidationService`, `TradeRegistrationResult`, `fxqa.domain.rules`, `fxqa.domain.ports.TradeRepository` | D1, D5, ADR 0002, ADR 0003 | 2 ○, 2.1 ○, 2.2 ○ | — | ❌ |
+| **2** · `ExecutionService` to orchestrate cashflow calculations, tol | 2.1 | `ExecutionService`, `ExecutionRunResult`, `CashflowCalculator`, `DefectService`, `fxqa.domain.ports.ExecutionRepository` | D1, D5, D6, D7, ADR 0003, ADR 0004 | 4 ○, 4.1 ○, 4.2 ○, 4.3 ○ | — | ❌ |
+| 2 | 2.2 | `ExecutionService`, `ExecutionRunResult`, `CashflowCalculator`, `DefectService`, `fxqa.domain.ports.ExecutionRepository` | D1, D5, D6, D7, ADR 0003, ADR 0004 | 4 ○, 4.1 ○, 4.2 ○ | — | ❌ |
+| 2 | 2.3 | `ExecutionService`, `ExecutionRunResult`, `CashflowCalculator`, `DefectService`, `fxqa.domain.ports.ExecutionRepository` | D1, D5, D6, D7, ADR 0003, ADR 0004 | 4 ○, 4.1 ○, 4.2 ○ | — | ❌ |
+| 2 | 2.4 | `ExecutionService`, `ExecutionRunResult`, `CashflowCalculator`, `DefectService`, `fxqa.domain.ports.ExecutionRepository` | D1, D5, D6, D7, ADR 0003, ADR 0004 | 4 ○, 4.1 ○, 4.2 ○ | — | ❌ |
+| 2 | 2.5 | `ExecutionService`, `ExecutionRunResult`, `CashflowCalculator`, `DefectService`, `fxqa.domain.ports.ExecutionRepository` | D1, D5, D6, D7, ADR 0003, ADR 0004 | 4 ○, 4.1 ○, 4.2 ○, 4.3 ○ | — | ❌ |
+| **3** · `ExecutionService` to handle non-existent trades and invalid | 3.1 | `ExecutionService`, `TradeNotFoundError`, `ValidationExecution`, `fxqa.domain.rules` (`MAX_RAW_INPUT_LENGTH`) | D4, D6, D7, ADR 0005 | 1 ○, 1.1 ✓, 4 ○, 4.1 ○, 4.2 ○, 7 ○, 7.1 ○ | `tests/unit/test_models_and_ports.py::test_phase2_domain_extensions_exceptions_constants_and_resettable_protocol` | ⚠️ |
+| 3 | 3.2 | `ExecutionService`, `TradeNotFoundError`, `ValidationExecution`, `fxqa.domain.rules` (`MAX_RAW_INPUT_LENGTH`) | D4, D6, D7, ADR 0005 | 4 ○, 4.1 ○, 4.2 ○, 4.3 ○ | — | ❌ |
+| 3 | 3.3 | `ExecutionService`, `TradeNotFoundError`, `ValidationExecution`, `fxqa.domain.rules` (`MAX_RAW_INPUT_LENGTH`) | D4, D6, D7, ADR 0005 | 4 ○, 4.1 ○, 4.2 ○ | — | ❌ |
+| 3 | 3.4 | `ExecutionService`, `TradeNotFoundError`, `ValidationExecution`, `fxqa.domain.rules` (`MAX_RAW_INPUT_LENGTH`) | D4, D6, D7, ADR 0005 | 4 ○, 4.1 ○, 4.2 ○, 4.3 ○ | — | ❌ |
+| **4** · `DefectService` to automatically create and deduplicate defe | 4.1 | `DefectService`, `QADefect`, `classify_defect_severity`, `fxqa.domain.ports.DefectRepository` | D2, D6, D7, ADR 0005 | 1 ○, 1.1 ✓, 1.2 ○, 3 ○, 3.1 ○, 3.2 ○, 3.3 ○ | `tests/unit/test_models_and_ports.py::test_phase2_domain_extensions_exceptions_constants_and_resettable_protocol`<br>`tests/unit/test_models_and_ports.py::test_qa_defect_optional_metadata_difference_and_validation_guards` | ⚠️ |
+| 4 | 4.2 | `DefectService`, `QADefect`, `classify_defect_severity`, `fxqa.domain.ports.DefectRepository` | D2, D6, D7, ADR 0005 | 1 ○, 1.2 ○, 3 ○, 3.1 ○, 3.2 ○, 3.3 ○ | — | ❌ |
+| 4 | 4.3 | `DefectService`, `QADefect`, `classify_defect_severity`, `fxqa.domain.ports.DefectRepository` | D2, D6, D7, ADR 0005 | 3 ○, 3.1 ○, 3.2 ○ | — | ❌ |
+| 4 | 4.4 | `DefectService`, `QADefect`, `classify_defect_severity`, `fxqa.domain.ports.DefectRepository` | D2, D6, D7, ADR 0005 | 3 ○, 3.1 ○, 3.2 ○, 3.3 ○ | — | ❌ |
+| **5** · `DefectService` to enforce the `OPEN → IN_PROGRESS → RESOLVE | 5.1 | `DefectService`, `QADefect`, `InvalidDefectTransitionError`, `DefectNotFoundError`, `DefectValidationError`, `JsonRepository` | D2, D3, D4, ADR 0005 | 3 ○, 3.1 ○, 3.2 ○, 3.3 ○ | — | ❌ |
+| 5 | 5.2 | `DefectService`, `QADefect`, `InvalidDefectTransitionError`, `DefectNotFoundError`, `DefectValidationError`, `JsonRepository` | D2, D3, D4, ADR 0005 | 3 ○, 3.1 ○, 3.2 ○, 3.3 ○ | — | ❌ |
+| 5 | 5.3 | `DefectService`, `QADefect`, `InvalidDefectTransitionError`, `DefectNotFoundError`, `DefectValidationError`, `JsonRepository` | D2, D3, D4, ADR 0005 | 1 ○, 1.1 ✓, 3 ○, 3.1 ○, 3.2 ○, 3.3 ○ | `tests/unit/test_models_and_ports.py::test_phase2_domain_extensions_exceptions_constants_and_resettable_protocol` | ⚠️ |
+| 5 | 5.4 | `DefectService`, `QADefect`, `InvalidDefectTransitionError`, `DefectNotFoundError`, `DefectValidationError`, `JsonRepository` | D2, D3, D4, ADR 0005 | 1 ○, 1.1 ✓, 1.2 ○, 3 ○, 3.1 ○, 3.2 ○ | `tests/unit/test_models_and_ports.py::test_phase2_domain_extensions_exceptions_constants_and_resettable_protocol`<br>`tests/unit/test_models_and_ports.py::test_qa_defect_optional_metadata_difference_and_validation_guards` | ⚠️ |
+| 5 | 5.5 | `DefectService`, `QADefect`, `InvalidDefectTransitionError`, `DefectNotFoundError`, `DefectValidationError`, `JsonRepository` | D2, D3, D4, ADR 0005 | 1 ○, 1.1 ✓, 1.2 ○, 3 ○, 3.1 ○, 3.2 ○ | `tests/unit/test_models_and_ports.py::test_phase2_domain_extensions_exceptions_constants_and_resettable_protocol`<br>`tests/unit/test_models_and_ports.py::test_qa_defect_optional_metadata_difference_and_validation_guards` | ⚠️ |
+| **6** · the application service layer to compute executive QA Dashbo | 6.1 | `ExecutionService` (`get_dashboard_metrics`, `seed_reference_scenario`), `DashboardMetrics`, `DemoSeedResult`, `ResettableRepository`, `JsonRepository.clear_all` | D1, D2, ADR 0003, ADR 0006 | 4 ○, 4.1 ○, 4.2 ○, 4.3 ○, 8* ○ | — | ❌ |
+| 6 | 6.2 | `ExecutionService` (`get_dashboard_metrics`, `seed_reference_scenario`), `DashboardMetrics`, `DemoSeedResult`, `ResettableRepository`, `JsonRepository.clear_all` | D1, D2, ADR 0003, ADR 0006 | 4 ○, 4.1 ○, 4.2 ○, 4.3 ○ | — | ❌ |
+| 6 | 6.3 | `ExecutionService` (`get_dashboard_metrics`, `seed_reference_scenario`), `DashboardMetrics`, `DemoSeedResult`, `ResettableRepository`, `JsonRepository.clear_all` | D1, D2, ADR 0003, ADR 0006 | 4 ○, 4.1 ○, 4.2 ○, 4.3 ○ | — | ❌ |
+| 6 | 6.4 | `ExecutionService` (`get_dashboard_metrics`, `seed_reference_scenario`), `DashboardMetrics`, `DemoSeedResult`, `ResettableRepository`, `JsonRepository.clear_all` | D1, D2, ADR 0003, ADR 0006 | 1 ○, 1.1 ✓, 1.2 ○, 4 ○, 4.1 ○, 4.2 ○, 7 ○, 7.1 ○ | `tests/unit/test_models_and_ports.py::test_phase2_domain_extensions_exceptions_constants_and_resettable_protocol` | ⚠️ |
+| **7** · the 12 key financial QA scenarios automated across unit and  | 7.1 | `src/fxqa/services/__init__.py`, `ValidationService`, `ExecutionService`, `DefectService`, suite de 12 escenarios y prueba AST | D1, ADR 0002 | 2 ○, 2.1 ○, 3 ○, 3.1 ○, 4 ○, 4.1 ○, 6 ○, 6.1 ○, 7 ○, 7.1 ○ | — | ❌ |
+| 7 | 7.2 | `src/fxqa/services/__init__.py`, `ValidationService`, `ExecutionService`, `DefectService`, suite de 12 escenarios y prueba AST | D1, ADR 0002 | 6 ○, 6.2 ○ | — | ❌ |
+| 7 | 7.3 | `src/fxqa/services/__init__.py`, `ValidationService`, `ExecutionService`, `DefectService`, suite de 12 escenarios y prueba AST | D1, ADR 0002 | 1 ○, 1.2 ○, 6 ○, 6.2 ○ | — | ❌ |
+| 7 | 7.4 | `src/fxqa/services/__init__.py`, `ValidationService`, `ExecutionService`, `DefectService`, suite de 12 escenarios y prueba AST | D1, ADR 0002 | 7 ○, 7.2 ○ | — | ❌ |
+| **NFR** · No funcionales | NFR-1 | Suite unitaria (`InMemoryFXQARepository`) e integración (`JsonRepository` en `tmp_path`) con `pytest-cov` | D1, D6 | 2 ○, 2.2 ○, 2.3 ○, 3 ○, 3.2 ○, 3.3 ○, 4 ○, 4.2 ○, 4.3 ○, 6 ○, 6.1 ○, 6.2 ○ | — | ❌ |
+| NFR | NFR-2 | `ValidationService`, `ExecutionService`, `DefectService`, `JsonRepository` (benchmark `< 100 ms` memoria / mediana local) | D1, ADR 0004 | 4 ○, 4.2 ○, 6 ○, 6.2 ○, 8* ○ | — | ❌ |
+| NFR | NFR-3 | `src/fxqa/services/`, `src/fxqa/domain/`, `src/fxqa/repositories/` (`mypy`, `ruff`, prueba AST) | D1, D2, ADR 0002 | 1 ○, 1.1 ✓, 1.2 ○, 2 ○, 2.1 ○, 3 ○, 3.1 ○, 4 ○, 4.1 ○, 6 ○, 6.1 ○, 7 ○, 7.1 ○, 7.2 ○ | `tests/unit/test_models_and_ports.py::test_phase2_domain_extensions_exceptions_constants_and_resettable_protocol` | ⚠️ |
+| NFR | NFR-4 | `ValidationService`, `ExecutionService`, `DefectService`, `fxqa.domain.rules` (`MAX_TRADE_ID_LENGTH`, `MAX_RAW_INPUT_LENGTH`, `MAX_DESCRIPTION_LENGTH`) | D4, ADR 0003, ADR 0006 | 1 ○, 1.1 ✓, 1.2 ○, 2 ○, 2.1 ○, 2.2 ○, 3 ○, 3.1 ○, 3.2 ○, 4 ○, 4.1 ○, 4.2 ○, 6 ○, 6.2 ○ | `tests/unit/test_models_and_ports.py::test_phase2_domain_extensions_exceptions_constants_and_resettable_protocol`<br>`tests/unit/test_models_and_ports.py::test_qa_defect_optional_metadata_difference_and_validation_guards` | ⚠️ |
 
 ## Pruebas huérfanas
 

@@ -7,8 +7,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from enum import Enum
+
+MAX_DESCRIPTION_LENGTH: int = 500
+_MONETARY_QUANT: Decimal = Decimal("0.01")
 
 
 class ForwardSide(str, Enum):
@@ -92,6 +95,22 @@ class RepositoryCorruptionError(FXQAError):
 
 class StorageLimitExceededError(FXQAError):
     """Error lanzado al superar el límite máximo de registros permitido por archivo JSON."""
+
+
+class TradeNotFoundError(FXQAError):
+    """Error lanzado al solicitar una operación con un trade_id inexistente."""
+
+
+class DefectNotFoundError(FXQAError):
+    """Error lanzado al consultar o actualizar un defect_id inexistente."""
+
+
+class InvalidDefectTransitionError(FXQAError):
+    """Error lanzado al intentar una transición ilegal en el ciclo de vida de un defecto."""
+
+
+class DefectValidationError(FXQAError):
+    """Error lanzado cuando un QADefect incumple validaciones de descripción, tipo o timestamp."""
 
 
 @dataclass(frozen=True)
@@ -223,3 +242,54 @@ class QADefect:
     severity: DefectSeverity
     priority: DefectPriority
     status: DefectStatus
+    description: str = ""
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.description, str):
+            raise DefectValidationError(
+                f"description debe ser str (se recibió {type(self.description).__name__})."
+            )
+        if len(self.description) > MAX_DESCRIPTION_LENGTH:
+            raise DefectValidationError(
+                f"description supera el máximo de {MAX_DESCRIPTION_LENGTH} caracteres "
+                f"(longitud: {len(self.description)})."
+            )
+
+        for field_name, timestamp in (
+            ("created_at", self.created_at),
+            ("updated_at", self.updated_at),
+        ):
+            if timestamp is not None and (
+                not isinstance(timestamp, datetime)
+                or timestamp.tzinfo is None
+                or timestamp.utcoffset() != timedelta(0)
+            ):
+                raise DefectValidationError(
+                    f"{field_name} debe ser un datetime timezone-aware en UTC (offset 00:00)."
+                )
+
+    @property
+    def difference(self) -> Decimal:
+        """Desviación monetaria absoluta cuantizada a 0.01 con ROUND_HALF_UP (ADR-0003)."""
+        for field_name, amount in (
+            ("expected_amount", self.expected_amount),
+            ("actual_amount", self.actual_amount),
+        ):
+            if (
+                isinstance(amount, (bool, float))
+                or not isinstance(amount, Decimal)
+                or not amount.is_finite()
+            ):
+                raise InvalidDecimalInputError(
+                    f"El campo '{field_name}' debe ser un Decimal finito."
+                )
+        try:
+            return abs(self.expected_amount - self.actual_amount).quantize(
+                _MONETARY_QUANT, rounding=ROUND_HALF_UP
+            )
+        except InvalidOperation as exc:
+            raise InvalidDecimalInputError(
+                "La diferencia del defecto excede la precisión decimal soportada."
+            ) from exc

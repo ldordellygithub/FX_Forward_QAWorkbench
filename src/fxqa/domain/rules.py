@@ -24,6 +24,8 @@ SUPPORTED_CURRENCIES: frozenset[str] = frozenset({"EUR", "USD", "GBP", "CHF", "C
 MONETARY_QUANT: Decimal = Decimal("0.01")
 DEFAULT_TOLERANCE: Decimal = Decimal("0.01")
 MAX_TRADE_ID_LENGTH: int = 64
+MAX_RAW_INPUT_LENGTH: int = 500
+MAX_DESCRIPTION_LENGTH: int = 500
 
 _CRITICAL_ABS_THRESHOLD: Decimal = Decimal("1000.00")
 _HIGH_ABS_THRESHOLD: Decimal = Decimal("500.00")
