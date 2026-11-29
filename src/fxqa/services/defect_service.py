@@ -95,16 +95,14 @@ class DefectService:
         )
 
         if active is not None:
-            new_exec_ids = (
-                active.execution_ids
-                if execution.execution_id in active.execution_ids
-                else (*active.execution_ids, execution.execution_id)
-            )
+            # Idempotencia estricta: si execution_id ya está vinculado, retornar sin re-escribir.
+            if execution.execution_id in active.execution_ids:
+                return active
             # Preserva intactos severity, priority, description, status y created_at.
             updated = replace(
                 active,
                 latest_execution_id=execution.execution_id,
-                execution_ids=new_exec_ids,
+                execution_ids=(*active.execution_ids, execution.execution_id),
                 expected_amount=execution.expected_quote_amount,
                 actual_amount=execution.system_generated_quote_amount,
                 updated_at=now_utc,
@@ -152,16 +150,15 @@ class DefectService:
         ]
         linked: list[QADefect] = []
         for defect in active_defects:
-            new_exec_ids = (
-                defect.execution_ids
-                if execution.execution_id in defect.execution_ids
-                else (*defect.execution_ids, execution.execution_id)
-            )
+            # Idempotencia estricta: si execution_id ya está vinculado, no re-escribir ni mutar.
+            if execution.execution_id in defect.execution_ids:
+                linked.append(defect)
+                continue
             # Conserva intactos status, expected_amount, actual_amount, severity, priority, description y created_at.
             updated = replace(
                 defect,
                 latest_execution_id=execution.execution_id,
-                execution_ids=new_exec_ids,
+                execution_ids=(*defect.execution_ids, execution.execution_id),
                 updated_at=now_utc,
             )
             linked.append(self._defect_repo.save_defect(updated))
@@ -298,6 +295,10 @@ class DefectService:
         status: DefectStatus | None = None,
     ) -> list[QADefect]:
         """Lista defectos filtrables opcionalmente por trade_id y status."""
+        if status is not None and not isinstance(status, DefectStatus):
+            raise DefectValidationError(
+                f"status debe ser DefectStatus (se recibió {type(status).__name__})."
+            )
         defects = self._defect_repo.list_defects(trade_id=trade_id)
         if status is None:
             return defects

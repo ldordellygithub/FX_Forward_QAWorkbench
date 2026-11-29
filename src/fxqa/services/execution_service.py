@@ -23,6 +23,7 @@ from fxqa.domain.models import (
     FXForwardTrade,
     InvalidDecimalInputError,
     InvalidExecutionError,
+    InvalidTradeError,
     QADefect,
     TradeNotFoundError,
     TradeSnapshot,
@@ -203,7 +204,7 @@ class ExecutionService:
                 difference=None,
                 status=ExecutionStatus.INVALID,
                 rule_code=invalid_rule,
-                explanation=invalid_explanation,
+                explanation=_bound_raw_input(invalid_explanation),
                 executed_at=now_utc,
                 raw_input=_bound_raw_input(auto_raw),
             )
@@ -215,7 +216,10 @@ class ExecutionService:
                 linked_defects=(),
             )
 
-        assert generated_q is not None and tolerance_q is not None
+        if generated_q is None or tolerance_q is None:
+            raise InvalidExecutionError(
+                "Estado inconsistente al evaluar importes cuantizados en ExecutionService."
+            )
         comparison = evaluate_cashflow_comparison(
             cashflow.expected_quote_amount,
             generated_q,
@@ -253,12 +257,20 @@ class ExecutionService:
                 linked_defects=(),
             )
 
-        linked = tuple(self._defect_service.link_pass_retest(stored))
+        if stored.status is ExecutionStatus.PASS:
+            linked = tuple(self._defect_service.link_pass_retest(stored))
+            return ExecutionRunResult(
+                execution=stored,
+                cashflow=cashflow,
+                defect=None,
+                linked_defects=linked,
+            )
+
         return ExecutionRunResult(
             execution=stored,
             cashflow=cashflow,
             defect=None,
-            linked_defects=linked,
+            linked_defects=(),
         )
 
     def list_executions(self, trade_id: str | None = None) -> list[ValidationExecution]:
@@ -365,7 +377,10 @@ class ExecutionService:
                 REFERENCE_SIMULATED_AMOUNT,
                 REFERENCE_TOLERANCE,
             )
-            assert run.defect is not None
+            if run.defect is None:
+                raise InvalidExecutionError(
+                    "El escenario de referencia EUR/USD no produjo el defecto esperado."
+                )
             return DemoSeedResult(
                 trade=existing_trade,
                 execution=run.execution,
@@ -384,13 +399,17 @@ class ExecutionService:
             side=REFERENCE_SIDE,
         )
         reg = validation_service.register_trade(reference_trade)
-        assert reg.trade is not None
+        if reg.trade is None:
+            raise InvalidTradeError(reg.rule_code, reg.explanation)
         run = self.run_validation(
             REFERENCE_TRADE_ID,
             REFERENCE_SIMULATED_AMOUNT,
             REFERENCE_TOLERANCE,
         )
-        assert run.defect is not None
+        if run.defect is None:
+            raise InvalidExecutionError(
+                "El escenario de referencia EUR/USD no produjo el defecto esperado."
+            )
         return DemoSeedResult(
             trade=reg.trade,
             execution=run.execution,

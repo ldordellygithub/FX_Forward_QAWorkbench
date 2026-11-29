@@ -49,8 +49,11 @@ def test_services_package_respects_clean_architecture_dependency_rules_via_ast()
             if isinstance(node, ast.Import):
                 for alias in node.names:
                     imported_segments.update(alias.name.split("."))
-            elif isinstance(node, ast.ImportFrom) and node.module:
-                imported_segments.update(node.module.split("."))
+            elif isinstance(node, ast.ImportFrom):
+                if node.module:
+                    imported_segments.update(node.module.split("."))
+                for alias in node.names:
+                    imported_segments.update(alias.name.split("."))
 
         forbidden_found = imported_segments & FORBIDDEN_SERVICE_IMPORTS
         assert not forbidden_found, (

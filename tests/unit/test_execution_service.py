@@ -436,3 +436,56 @@ def test_property_5_dashboard_pass_rate_invariants() -> None:
         after = exe_svc.get_dashboard_metrics()
         assert after.pass_rate == before.pass_rate
         assert after.invalid_count == before.invalid_count + extra_invalid
+
+
+@pytest.mark.req(
+    "fase-2-servicios-de-aplicacion:3.2",
+    "fase-2-servicios-de-aplicacion:3.3",
+    "fase-2-servicios-de-aplicacion:4.3",
+    "fase-2-servicios-de-aplicacion:6.4",
+    "fase-2-servicios-de-aplicacion:NFR-1",
+    "fase-2-servicios-de-aplicacion:NFR-4",
+)
+def test_execution_service_hardening_edge_cases_explanation_cap_both_invalid_and_explicit_reset() -> (
+    None
+):
+    """Cubre cota <=500 de explanation, BR-08+BR-09 simultáneos, PASS tras RESOLVED y resettable_repo explícito."""
+    repo, val_svc, def_svc, exe_svc = _make_stack()
+    _register_eurusd(val_svc)
+
+    # 1. Payload gigante en amount -> tanto raw_input como explanation acotados a <= 500 chars
+    huge_invalid = "Z" * 2000
+    res_huge = exe_svc.run_validation("FX-EURUSD-0001", huge_invalid, "0.01")
+    assert res_huge.execution.status is ExecutionStatus.INVALID
+    assert res_huge.execution.rule_code == "BR-08"
+    assert res_huge.execution.raw_input is not None
+    assert len(res_huge.execution.raw_input) <= MAX_RAW_INPUT_LENGTH
+    assert len(res_huge.execution.explanation) <= MAX_RAW_INPUT_LENGTH
+
+    # 2. Ambos amount y tolerance inválidos -> precedencia BR-08 y ambos campos numéricos en None
+    both_bad = exe_svc.run_validation("FX-EURUSD-0001", "bad-amt", "-0.50")
+    assert both_bad.execution.status is ExecutionStatus.INVALID
+    assert both_bad.execution.rule_code == "BR-08"
+    assert both_bad.execution.system_generated_quote_amount is None
+    assert both_bad.execution.tolerance is None
+    assert both_bad.execution.difference is None
+
+    # 3. PASS sobre trade cuyo único defecto ya está RESOLVED -> linked_defects=() y defecto intacto
+    fail_run = exe_svc.run_validation("FX-EURUSD-0001", "111000.00", "0.01")
+    assert fail_run.defect is not None
+    def_svc.transition_status(fail_run.defect.defect_id, DefectStatus.IN_PROGRESS)
+    exe_svc.run_validation("FX-EURUSD-0001", "110000.00", "0.01")
+    closed = def_svc.transition_status(fail_run.defect.defect_id, DefectStatus.RESOLVED)
+
+    post_pass = exe_svc.run_validation("FX-EURUSD-0001", "110000.00", "0.01")
+    assert post_pass.linked_defects == ()
+    assert def_svc.get_defect(closed.defect_id) == closed
+
+    # 4. seed_reference_scenario(..., reset=True, resettable_repo=repo) en camino feliz explícito
+    reset_explicit = exe_svc.seed_reference_scenario(
+        val_svc, reset=True, resettable_repo=repo
+    )
+    assert reset_explicit.was_reset is True
+    assert reset_explicit.trade.trade_id == REFERENCE_TRADE_ID
+    assert reset_explicit.defect.defect_id == "DEF-0001"
+    assert len(exe_svc.list_executions()) == 1

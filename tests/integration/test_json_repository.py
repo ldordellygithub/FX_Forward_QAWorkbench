@@ -1067,3 +1067,66 @@ def test_json_repository_clear_all_implements_resettable_protocol_atomically(
     assert exe.execution_id == "EXE-0001"
     assert defect.defect_id == "DEF-0001"
     assert _snapshot_data_dir() == before_data
+
+
+@pytest.mark.req(
+    "fase-2-servicios-de-aplicacion:3.3",
+    "fase-2-servicios-de-aplicacion:7.3",
+    "fase-2-servicios-de-aplicacion:NFR-4",
+)
+def test_json_repository_revalidates_trades_and_raw_input_cap_on_deserialize(
+    tmp_path: Path,
+) -> None:
+    """Detecta trades.json o executions.json manipulados en disco sin sobrescribirlos."""
+    trades_path = tmp_path / JsonRepository.TRADES_FILENAME
+    bad_trade_raw = json.dumps(
+        [
+            {
+                "trade_id": "FX-CORRUPT-01",
+                "base_currency": "JPY",
+                "quote_currency": "USD",
+                "base_notional": "-10.00",
+                "forward_rate": "1.1000",
+                "trade_date": "2026-11-28",
+                "settlement_date": "2027-02-28",
+                "side": "BUY_BASE",
+            }
+        ]
+    )
+    trades_path.write_text(bad_trade_raw, encoding="utf-8")
+
+    repo = JsonRepository(tmp_path)
+    with pytest.raises(RepositoryCorruptionError, match="Trade inválido"):
+        repo.list_trades()
+    assert trades_path.read_text(encoding="utf-8") == bad_trade_raw
+
+    execs_path = tmp_path / JsonRepository.EXECUTIONS_FILENAME
+    bad_exec_raw = json.dumps(
+        [
+            {
+                "execution_id": "EXE-0001",
+                "trade_id": "FX-EURUSD-0001",
+                "trade_snapshot": {
+                    "base_currency": "EUR",
+                    "quote_currency": "USD",
+                    "side": "BUY_BASE",
+                    "base_notional": "100000.00",
+                    "forward_rate": "1.1000",
+                },
+                "expected_quote_amount": "110000.00",
+                "system_generated_quote_amount": None,
+                "tolerance": "0.01",
+                "difference": None,
+                "status": "INVALID",
+                "rule_code": "BR-08",
+                "explanation": "Entrada inválida.",
+                "executed_at": "2026-11-29T15:00:00Z",
+                "raw_input": "X" * 501,
+            }
+        ]
+    )
+    execs_path.write_text(bad_exec_raw, encoding="utf-8")
+
+    with pytest.raises(RepositoryCorruptionError, match="raw_input"):
+        repo.list_executions()
+    assert execs_path.read_text(encoding="utf-8") == bad_exec_raw

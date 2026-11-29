@@ -558,3 +558,79 @@ def test_property_4_strict_defect_lifecycle_state_machine() -> None:
                 with pytest.raises(InvalidDefectTransitionError):
                     service.transition_status(defect.defect_id, target)
                 assert service.get_defect(defect.defect_id) == current
+
+
+@pytest.mark.req(
+    "fase-2-servicios-de-aplicacion:4.2",
+    "fase-2-servicios-de-aplicacion:4.3",
+    "fase-2-servicios-de-aplicacion:5.5",
+    "fase-2-servicios-de-aplicacion:NFR-1",
+)
+def test_defect_service_strict_idempotency_and_list_defects_status_validation() -> None:
+    """Re-enviar un execution_id ya vinculado no retrocede el defecto; list_defects valida status."""
+    tick = {"n": 0}
+
+    def clock() -> datetime:
+        ts = _fixed_clock(tick["n"])
+        tick["n"] += 1
+        return ts
+
+    repo = InMemoryFXQARepository()
+    service = DefectService(repo, repo, clock=clock)
+
+    exe1 = repo.append_execution(
+        _make_execution(
+            execution_id="",
+            generated=Decimal("111000.00"),
+            difference=Decimal("1000.00"),
+            minute_offset=0,
+        )
+    )
+    exe2 = repo.append_execution(
+        _make_execution(
+            execution_id="",
+            generated=Decimal("112500.00"),
+            difference=Decimal("2500.00"),
+            minute_offset=2,
+        )
+    )
+    service.record_failed_execution(exe1)
+    after_exe2 = service.record_failed_execution(exe2)
+
+    # Re-enviar exe1 antiguo NO debe retroceder latest_execution_id, actual_amount ni updated_at
+    replayed_fail = service.record_failed_execution(exe1)
+    assert replayed_fail == after_exe2
+    assert replayed_fail.latest_execution_id == "EXE-0002"
+    assert replayed_fail.actual_amount == Decimal("112500.00")
+    assert replayed_fail.updated_at == after_exe2.updated_at
+
+    # Idempotencia estricta también en link_pass_retest
+    pass1 = repo.append_execution(
+        _make_execution(
+            execution_id="",
+            status=ExecutionStatus.PASS,
+            rule_code="BR-10",
+            generated=Decimal("110000.00"),
+            difference=Decimal("0.00"),
+            minute_offset=4,
+        )
+    )
+    pass2 = repo.append_execution(
+        _make_execution(
+            execution_id="",
+            status=ExecutionStatus.PASS,
+            rule_code="BR-10",
+            generated=Decimal("110000.00"),
+            difference=Decimal("0.00"),
+            minute_offset=6,
+        )
+    )
+    service.link_pass_retest(pass1)
+    after_pass2 = service.link_pass_retest(pass2)[0]
+    replayed_pass = service.link_pass_retest(pass1)[0]
+    assert replayed_pass == after_pass2
+    assert replayed_pass.latest_execution_id == "EXE-0004"
+
+    # list_defects rechaza status no-DefectStatus en lugar de devolver [] silenciosamente
+    with pytest.raises(DefectValidationError, match="status"):
+        service.list_defects(status="OPEN")  # type: ignore[arg-type]

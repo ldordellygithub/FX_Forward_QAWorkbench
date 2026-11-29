@@ -38,6 +38,7 @@ from fxqa.domain.ports import (
 )
 from fxqa.domain.rules import (
     DEFAULT_TOLERANCE,
+    MAX_DECIMAL_INPUT_LENGTH,
     MAX_RAW_INPUT_LENGTH,
     MAX_TRADE_ID_LENGTH,
     MONETARY_QUANT,
@@ -52,6 +53,7 @@ from fxqa.domain.rules import (
 
 __all__ = [
     "DEFAULT_TOLERANCE",
+    "MAX_DECIMAL_INPUT_LENGTH",
     "MAX_DESCRIPTION_LENGTH",
     "MAX_RAW_INPUT_LENGTH",
     "MAX_TRADE_ID_LENGTH",

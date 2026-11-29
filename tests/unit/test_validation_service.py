@@ -409,3 +409,70 @@ def test_property_1_zero_invalid_or_duplicate_trades_persisted() -> None:
         assert res.status is ExecutionStatus.INVALID
         assert res.trade is None
         assert service.list_trades() == baseline
+
+
+@pytest.mark.req(
+    "fase-2-servicios-de-aplicacion:1.3",
+    "fase-2-servicios-de-aplicacion:NFR-1",
+    "fase-2-servicios-de-aplicacion:NFR-4",
+)
+def test_validation_service_blocks_poisoned_forward_rate_long_decimal_and_unifies_precedence() -> (
+    None
+):
+    """Rechaza forward_rate no cuantizable (1e30), textos >64 chars y alinea precedencia BR-04/BR-05."""
+    repo = InMemoryFXQARepository()
+    service = ValidationService(repo)
+
+    # 1. Trade envenenado: 100000.00 * 1e30 fallaría en CashflowCalculator -> bloqueado al registrar (BR-05)
+    poison_raw = service.register_trade_from_raw(
+        trade_id="FX-POISON-1",
+        base_currency="EUR",
+        quote_currency="USD",
+        base_notional="100000.00",
+        forward_rate="1e30",
+        trade_date="2026-11-28",
+        settlement_date="2027-02-28",
+        side="BUY_BASE",
+    )
+    assert poison_raw.is_valid is False and poison_raw.rule_code == "BR-05"
+
+    poison_typed = service.register_trade(
+        _valid_trade("FX-POISON-2", forward_rate=Decimal("1e30"))
+    )
+    assert poison_typed.is_valid is False and poison_typed.rule_code == "BR-05"
+
+    # 2. Cadena Decimal desmesurada (> 64 caracteres) rechazada antes de Decimal()
+    huge_rate = "1." + ("0" * 100) + "1"
+    huge_res = service.register_trade_from_raw(
+        trade_id="FX-HUGE-RATE",
+        base_currency="EUR",
+        quote_currency="USD",
+        base_notional="100000.00",
+        forward_rate=huge_rate,
+        trade_date="2026-11-28",
+        settlement_date="2027-02-28",
+        side="BUY_BASE",
+    )
+    assert huge_res.is_valid is False and huge_res.rule_code == "BR-05"
+
+    # 3. Precedencia unificada: base_notional=0.001 (BR-04) + forward_rate=-1 (BR-05) -> BR-04 en ambos
+    prec_raw = service.register_trade_from_raw(
+        trade_id="FX-PREC-UNIF-1",
+        base_currency="EUR",
+        quote_currency="USD",
+        base_notional="0.001",
+        forward_rate="-1",
+        trade_date="2026-11-28",
+        settlement_date="2027-02-28",
+        side="BUY_BASE",
+    )
+    prec_typed = service.register_trade(
+        _valid_trade(
+            "FX-PREC-UNIF-2",
+            base_notional=Decimal("0.001"),
+            forward_rate=Decimal(-1),
+        )
+    )
+    assert prec_raw.rule_code == "BR-04"
+    assert prec_typed.rule_code == "BR-04"
+    assert repo.list_trades() == []

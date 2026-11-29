@@ -410,8 +410,11 @@ def test_domain_package_modules_use_only_pure_stdlib_imports() -> None:
             if isinstance(node, ast.Import):
                 for alias in node.names:
                     imported_roots.update(alias.name.split("."))
-            elif isinstance(node, ast.ImportFrom) and node.module:
-                imported_roots.update(node.module.split("."))
+            elif isinstance(node, ast.ImportFrom):
+                if node.module:
+                    imported_roots.update(node.module.split("."))
+                for alias in node.names:
+                    imported_roots.update(alias.name.split("."))
 
         forbidden_found = imported_roots & FORBIDDEN_DOMAIN_IMPORTS
         assert not forbidden_found, (

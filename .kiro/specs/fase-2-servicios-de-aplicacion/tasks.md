@@ -64,6 +64,18 @@
 
 - [x] 9. Checkpoint final: ejecutar suite completa (`pytest --cov=src/fxqa`), `ruff check`, `ruff format --check`, `mypy src/fxqa`, `kspec lint`, `kspec diagrams check`, `kspec steering check` y `kspec trace check` y confirmar todo en verde
 
+- [x] 10. Endurecer validación en borde de `parse_decimal_input`, `ValidationService` y `explanation` en `ExecutionService`
+  - Acotar `len(cleaned) <= 64` y truncar `{raw!r}` en mensajes de `parse_decimal_input` (`src/fxqa/domain/rules.py`), acotar `explanation <= MAX_RAW_INPUT_LENGTH` (500) en ejecuciones `INVALID` (`src/fxqa/services/execution_service.py`), validar en `ValidationService` que `notional_q * forward_rate` sea cuantizable a `0.01` (`BR-05`) unificando precedencia `BR-01`..`BR-07` y descomponiendo `register_trade_from_raw` en helpers cohesivos, con pruebas unitarias etiquetadas (`@pytest.mark.req`).
+  - _Requirements: 1.3, 3.2, 3.3, NFR-1, NFR-3, NFR-4_
+
+- [x] 11. Reemplazar `assert` de producción por guardas explícitas y completar idempotencia estricta en `DefectService`
+  - Sustituir los 4 `assert` de `src/fxqa/services/execution_service.py` por excepciones de dominio (`InvalidExecutionError`) y comprobar explícitamente `stored.status is ExecutionStatus.PASS`; hacer que `DefectService.record_failed_execution` y `link_pass_retest` retornen sin modificar ni re-escribir cuando `execution.execution_id` ya figura en `execution_ids`, y validar `isinstance(status, DefectStatus)` en `list_defects`, con pruebas unitarias etiquetadas (`@pytest.mark.req`).
+  - _Requirements: 2.1, 4.2, 4.3, 5.5, 6.4, NFR-1, NFR-3_
+
+- [x] 12. Cerrar huecos de pruebas AST (`ImportFrom.names`), bordes de servicios y revalidación al deserializar en `JsonRepository`
+  - Inspeccionar `node.names` en `ast.ImportFrom` en `tests/unit/test_services_architecture.py` y `tests/unit/test_models_and_ports.py`; añadir pruebas unitarias para `seed_reference_scenario(..., reset=True, resettable_repo=repo)`, fallo simultáneo `BR-08`+`BR-09` y `PASS` sobre defecto ya `RESOLVED`; revalidar `validate_trade` en `JsonRepository._deserialize_trade` y `len(raw_input) <= MAX_RAW_INPUT_LENGTH` en `_deserialize_execution` traduciendo a `RepositoryCorruptionError` con pruebas en `tmp_path`, y regenerar `docs/traceability.md` (`kspec trace check` en verde).
+  - _Requirements: 3.2, 3.3, 4.3, 6.4, 7.1, 7.3, 7.4, NFR-1, NFR-3, NFR-4_
+
 ## Execution Order
 Olas de tareas. Las tareas de una misma ola no dependen entre sí y pueden ejecutarse en paralelo.
 
@@ -76,3 +88,4 @@ Olas de tareas. Las tareas de una misma ola no dependen entre sí y pueden ejecu
 | 5 | 6 (6.1, 6.2) | ola 4 |
 | 6 | 7 (7.1, 7.2), 8* (opcional) | ola 5 |
 | 7 | 9 | ola 6 |
+| 8 | 10, 11, 12 | ola 7 |

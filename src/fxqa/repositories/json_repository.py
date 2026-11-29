@@ -42,6 +42,7 @@ from fxqa.domain.models import (
     ValidationExecution,
 )
 from fxqa.domain.rules import (
+    MAX_RAW_INPUT_LENGTH,
     parse_decimal_input,
     require_finite_decimal,
     validate_trade,
@@ -258,7 +259,7 @@ class JsonRepository:
                 f"ForwardSide inválido en {source}: {side_raw!r}"
             ) from exc
 
-        return FXForwardTrade(
+        trade = FXForwardTrade(
             trade_id=cls._require_str(record, "trade_id", source),
             base_currency=cls._require_str(record, "base_currency", source),
             quote_currency=cls._require_str(record, "quote_currency", source),
@@ -268,6 +269,12 @@ class JsonRepository:
             settlement_date=cls._require_date(record, "settlement_date", source),
             side=side,
         )
+        validation = validate_trade(trade)
+        if not validation.is_valid:
+            raise RepositoryCorruptionError(
+                f"Trade inválido en {source} [{validation.rule_code}]: {validation.explanation}"
+            )
+        return trade
 
     @classmethod
     def _serialize_execution(cls, execution: ValidationExecution) -> dict[str, Any]:
@@ -359,6 +366,10 @@ class JsonRepository:
         if raw_input is not None and not isinstance(raw_input, str):
             raise RepositoryCorruptionError(
                 f"Campo 'raw_input' inválido en {source}: debe ser str o null."
+            )
+        if raw_input is not None and len(raw_input) > MAX_RAW_INPUT_LENGTH:
+            raise RepositoryCorruptionError(
+                f"Campo 'raw_input' supera el máximo de {MAX_RAW_INPUT_LENGTH} caracteres en {source}."
             )
 
         try:
