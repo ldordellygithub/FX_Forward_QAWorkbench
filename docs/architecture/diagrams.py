@@ -961,7 +961,7 @@ p.box(
 )
 p.box(
     "d-prt",
-    "<b>ports.py · RepositoryProtocol (typing.Protocol)</b><br>Contratos de persistencia para trades, executions y defects<br>Sin dependencias de disco, JSON ni frameworks",
+    "<b>ports.py · FXQARepository / RepositoryProtocol</b><br>Protocolos segregados (Trade · Execution · Defect)<br>typing.Protocol sin disco, JSON ni frameworks",
     COMPONENT,
     467,
     794,
@@ -982,7 +982,7 @@ for i, (cid, text) in enumerate(
     [
         (
             "i-rep",
-            "<b>json_repository.py · JsonRepository</b><br>Implementa RepositoryProtocol para trades, executions y defects sobre un directorio Path inyectado.",
+            "<b>json_repository.py · JsonRepository</b><br>Implementa RepositoryProtocol sobre Path inyectado; guarda validate_trade() en save_trade() y upsert en save_defect().",
         ),
         (
             "i-ato",
@@ -1013,7 +1013,7 @@ p.box(
 )
 p.text(
     "dip-note",
-    "Inversión de dependencias (DIP): services depende únicamente de domain (modelos, reglas y ports.py); JsonRepository implementa ports.py y app.py los ensambla.",
+    "Inversión de dependencias (DIP): services depende únicamente de domain (models, rules y ports.py); JsonRepository implementa RepositoryProtocol y valida BR-01..BR-07 vía domain.rules.",
     60,
     1020,
     1150,
@@ -1027,11 +1027,19 @@ p.e(
     "c-i-p",
     "l-inf",
     "d-prt",
-    "implementa<br>Protocol (DIP)",
+    "implementa<br>RepositoryProtocol",
     exit=(0, 0.87),
     entry=(1, 0.5),
 )
-p.e("c-i-m", "l-inf", "l-dom", "usa modelos", EDGE_DASH, exit=(0, 0.68), entry=(1, 0.2))
+p.e(
+    "c-i-m",
+    "l-inf",
+    "l-dom",
+    "usa models y<br>domain.rules",
+    EDGE_DASH,
+    exit=(0, 0.68),
+    entry=(1, 0.2),
+)
 p.e("c-r-i", "root", "l-inf", "inyecta", EDGE_DASH, exit=(0.91, 1), entry=(0.5, 0))
 p.e("c-bad", "l-ui", "l-inf", "", EDGE_BAD, exit=(1, 0.3), entry=(0, 0.08))
 
@@ -1136,7 +1144,12 @@ p.sequence(
         ("r", "dom", "val", "INVALID + código y explicación"),
         ("r", "val", "ui", "rechaza sin persistir en trades.json (0 Trade inválidos)"),
         ("sep",),
-        ("m", "val", "rep", "save_trade(trade) [tempfile + fsync + os.replace]"),
+        (
+            "m",
+            "val",
+            "rep",
+            "save_trade(trade) [guarda validate_trade + fsync + os.replace]",
+        ),
         ("r", "rep", "val", "OK (Trade inmutable persistido)"),
         ("r", "val", "ui", "operación registrada"),
         ("end",),

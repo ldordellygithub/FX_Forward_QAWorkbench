@@ -135,7 +135,7 @@ Vistas completas (C4, componentes, secuencias, modelo conceptual): [docs/archite
 
 - **Pruebas:** Pytest 9.2.0 + `pytest-cov` 7.1.0 + `streamlit.testing.v1.AppTest`; cobertura **≥ 80 %** en `src/fxqa/domain/` y `src/fxqa/services/`. Nombres `test_<función>_<escenario>_<resultado>`, estructura Arrange → Act → Assert, uso de `@pytest.mark.parametrize` en tablas de reglas y bordes.
 - **Trazabilidad:** El marcador `req` se registra en `pytest.ini` con `addopts = --strict-markers` y `markers = req(ids): criterios EARS que verifica la prueba` para compatibilidad con `kspec trace check`.
-- **Aislamiento y pruebas reales:** Unit tests sin I/O (repositorios en memoria o mocks en el borde); integration tests contra `JsonRepository` real sobre `tmp_path` (nunca mockeando `json.dump`/`os.replace`). Ninguna prueba se declara aprobada sin haberse ejecutado.
+- **Aislamiento y pruebas reales:** Unit tests sin I/O (repositorios en memoria o mocks en el borde); integration tests contra `JsonRepository` real sobre `tmp_path` sin mocks en todo el camino feliz (admitiendo únicamente dos tests negativos de inyección controlada de `OSError` en `os.fsync` y `os.replace` para verificar limpieza de temporales e integridad atómica en `Req 5.4`). Ninguna prueba se declara aprobada sin haberse ejecutado.
 - **Lint, formato y tipos:** Tipado estático completo (`type hints`) en todo `src/fxqa/`; `ruff` (lint + formato) y `mypy` (chequeo de tipos estricto) decididos para instalación en `.venv` durante `/precommit-setup` y Fase 1.
 
 ## Restricciones
