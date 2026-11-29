@@ -11,7 +11,7 @@
 - [ ] 2. Implementar `ValidationService` y su suite de pruebas unitarias
   - Orquestar validación contractual `BR-01`..`BR-07`, cuantización `base_notional` (`0.01`, `> 0`), preservación exacta de `forward_rate`, parseo crudo libre de `float` y control de unicidad `BR-01` con 0 trades inválidos persistidos.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 7.1, NFR-1, NFR-3, NFR-4_
-  - [ ] 2.1 Crear `src/fxqa/services/__init__.py` (base) y `src/fxqa/services/validation_service.py` implementando `TradeRegistrationResult` y `ValidationService` (`register_trade`, `register_trade_from_raw` en orden determinista `BR-01`..`BR-07` → unicidad, `list_trades`, `get_trade`)
+  - [x] 2.1 Crear `src/fxqa/services/__init__.py` (base) y `src/fxqa/services/validation_service.py` implementando `TradeRegistrationResult` y `ValidationService` (`register_trade`, `register_trade_from_raw` en orden determinista `BR-01`..`BR-07` → unicidad, `list_trades`, `get_trade`)
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 7.1, NFR-3, NFR-4_
   - [ ] 2.2 Crear `tests/unit/test_validation_service.py` con repositorio en memoria puro y etiquetas `@pytest.mark.req` cubriendo `BUY_BASE`/`SELL_BASE`, parseo crudo, cuantización `0.001 -> 0.00` (`BR-04`), rechazo `float`/`bool`, precedencia `BR-01`..`BR-07`, duplicado `BR-01` y consultas
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, NFR-1, NFR-4_
