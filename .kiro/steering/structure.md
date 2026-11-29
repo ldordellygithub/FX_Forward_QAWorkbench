@@ -64,7 +64,7 @@ Un import que viole esta tabla es un error de diseño.
 | --- | --- | --- | --- |
 | Domain | `src/fxqa/domain/` | Solo biblioteca estándar (`dataclasses`, `enum`, `decimal`, `datetime`, `typing`) | `services`, `repositories`, `streamlit`, `json`, `pathlib` de disco, librerías UI/I/O |
 | Application | `src/fxqa/services/` | `fxqa.domain` (modelos, reglas, cashflow y `ports.py`) y biblioteca estándar | `streamlit`, `fxqa.repositories`, `app.py`, detalles de formato visual |
-| Infrastructure | `src/fxqa/repositories/` | `fxqa.domain` (modelos y `ports.py`) y biblioteca estándar (`json`, `pathlib`, `tempfile`, `os`) | `streamlit`, `fxqa.services`, `app.py` |
+| Infrastructure | `src/fxqa/repositories/` | `fxqa.domain` (`models`, `rules` y `ports.py`) y biblioteca estándar (`json`, `pathlib`, `tempfile`, `os`) | `streamlit`, `fxqa.services`, `app.py` |
 | Presentation | `app.py` | `streamlit`, `fxqa.services`, DTOs/enums de `fxqa.domain`, y `fxqa.repositories` solo en el composition root | Cálculo directo de cashflows, reglas `BR-*` duplicadas o lectura directa de `data/*.json` |
 | Testing | `tests/` | Cualquier capa según nivel (`unit`, `integration`, `ui`) y `pytest` / `AppTest` | Datos productivos o escritura sobre `data/` del usuario (usar `tmp_path`) |
 

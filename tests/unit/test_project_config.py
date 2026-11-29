@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import configparser
 import importlib
 import importlib.metadata
@@ -14,6 +15,8 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[2]
 REQUIREMENTS_FILE = REPO_ROOT / "requirements.txt"
 PYTEST_INI_FILE = REPO_ROOT / "pytest.ini"
+TRACEABILITY_FILE = REPO_ROOT / "docs" / "traceability.md"
+TESTS_DIR = REPO_ROOT / "tests"
 
 APPROVED_MVP_PACKAGES = frozenset({"streamlit", "pytest", "pytest-cov", "ruff", "mypy"})
 FORBIDDEN_MVP_PACKAGES = frozenset(
@@ -108,3 +111,43 @@ def test_base_packages_are_importable_from_src_pythonpath() -> None:
         module = importlib.import_module(module_name)
         assert module.__file__ is not None
         assert Path(module.__file__).resolve().is_relative_to(REPO_ROOT / "src")
+
+
+def _has_req_marker(func_node: ast.FunctionDef) -> bool:
+    """Comprueba si una función de prueba posee un decorador @pytest.mark.req(...)."""
+    for decorator in func_node.decorator_list:
+        if not isinstance(decorator, ast.Call):
+            continue
+        func = decorator.func
+        if (
+            isinstance(func, ast.Attribute)
+            and func.attr == "req"
+            and isinstance(func.value, ast.Attribute)
+            and func.value.attr == "mark"
+        ):
+            return bool(decorator.args)
+    return False
+
+
+@pytest.mark.req("fase-1-dominio-y-persistencia:7.4")
+def test_all_test_functions_carry_req_markers_and_traceability_has_no_orphans() -> None:
+    """Verifica que todas las pruebas lleven @pytest.mark.req y traceability.md esté limpia."""
+    test_files = sorted(TESTS_DIR.rglob("test_*.py"))
+    assert test_files, "Debe existir al menos un archivo test_*.py en tests/"
+
+    untagged: list[str] = []
+    for test_file in test_files:
+        tree = ast.parse(test_file.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.FunctionDef)
+                and node.name.startswith("test_")
+                and not _has_req_marker(node)
+            ):
+                untagged.append(f"{test_file.name}::{node.name}")
+
+    assert not untagged, f"Pruebas sin @pytest.mark.req: {untagged}"
+    assert TRACEABILITY_FILE.is_file(), "Debe existir docs/traceability.md"
+    trace_content = TRACEABILITY_FILE.read_text(encoding="utf-8")
+    assert "Pruebas huérfanas" in trace_content
+    assert "Ninguna" in trace_content

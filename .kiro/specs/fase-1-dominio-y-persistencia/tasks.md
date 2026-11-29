@@ -66,12 +66,12 @@
     - _Property: 6_
     - _Requirements: 5.3, 5.4, 7.3_
 
-- [ ] 7. Sincronizar vistas de arquitectura y steering declarados en `Architecture Views`
+- [x] 7. Sincronizar vistas de arquitectura y steering declarados en `Architecture Views`
   - Actualizar diagramas y steering para reflejar `JsonRepository -> domain.rules`, el alias `RepositoryProtocol` y la excepción documentada de inyección de fallo negativo para `Req 5.4`, dejando `kspec diagrams check` en verde.
   - _Requirements: 1.5, 5.4, 7.4, NFR-3_
-  - [ ] 7.1 Actualizar `docs/architecture/diagrams.py` (Vistas 4 y 5: añadir dependencia `JsonRepository -> domain.rules` y etiqueta `RepositoryProtocol`), regenerar `docs/architecture/arquitectura-fx-forward-qa-workbench.drawio` y los SVGs, y confirmar `kspec diagrams check` en verde
+  - [x] 7.1 Actualizar `docs/architecture/diagrams.py` (Vistas 4 y 5: añadir dependencia `JsonRepository -> domain.rules` y etiqueta `RepositoryProtocol`), regenerar `docs/architecture/arquitectura-fx-forward-qa-workbench.drawio` y los SVGs, y confirmar `kspec diagrams check` en verde
     - _Requirements: 1.5, NFR-3_
-  - [ ] 7.2 Actualizar `.kiro/steering/structure.md` (tabla de dependencias de `fxqa.repositories` → `fxqa.domain`: `models`, `rules`, `ports.py`) y `.kiro/steering/tech.md` (aclarar los 2 tests negativos de inyección de fallo de `Req 5.4` manteniendo 0 mocks en camino feliz), y generar la matriz inicial de trazabilidad con `kspec trace` verificando `kspec trace check`
+  - [x] 7.2 Actualizar `.kiro/steering/structure.md` (tabla de dependencias de `fxqa.repositories` → `fxqa.domain`: `models`, `rules`, `ports.py`) y `.kiro/steering/tech.md` (aclarar los 2 tests negativos de inyección de fallo de `Req 5.4` manteniendo 0 mocks en camino feliz), y generar la matriz inicial de trazabilidad con `kspec trace` verificando `kspec trace check`
     - _Requirements: 1.5, 5.4, 7.4, NFR-3_
 
 - [ ]* 8. Añadir pruebas extra de estrés de precisión y bordes Unicode en dominio y persistencia
