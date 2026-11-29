@@ -43,26 +43,26 @@
 
 - [x] 5. Checkpoint: ejecutar pruebas unitarias de dominio y servicios, `ruff` y `mypy` y confirmar que todas pasan sin regresiones de Fase 1
 
-- [ ] 6. Integración E2E de los 12 escenarios clave QA, benchmark `NFR-2` y verificación AST de separación de capas
+- [x] 6. Integración E2E de los 12 escenarios clave QA, benchmark `NFR-2` y verificación AST de separación de capas
   - Verificar la arquitectura de `src/fxqa/services/` mediante AST y ejecutar los 12 escenarios clave de QA de punta a punta contra `JsonRepository` real sobre `tmp_path` sin tocar `data/`.
   - _Requirements: 7.1, 7.2, 7.3, NFR-1, NFR-2, NFR-3, NFR-4_
-  - [ ] 6.1 Crear `tests/unit/test_services_architecture.py` verificando vía AST que ningún módulo de `src/fxqa/services/` importa `streamlit`, `fxqa.repositories`, `json`, `os`, `pathlib`, `tempfile` ni `app`, y validando la API pública `__all__` (`@pytest.mark.req`)
+  - [x] 6.1 Crear `tests/unit/test_services_architecture.py` verificando vía AST que ningún módulo de `src/fxqa/services/` importa `streamlit`, `fxqa.repositories`, `json`, `os`, `pathlib`, `tempfile` ni `app`, y validando la API pública `__all__` (`@pytest.mark.req`)
     - _Requirements: 7.1, NFR-1, NFR-3_
-  - [ ] 6.2 Crear `tests/integration/test_services_integration.py` contra `JsonRepository` real sobre `tmp_path` (0 mocks, snapshot protector de `data/`) automatizando los **12 escenarios clave de QA**, `seed_reference_scenario(reset=True)` y benchmark de latencia `NFR-2` (mediana de 5 corridas `< 100 ms` local, `< 500 ms` en CI) (`@pytest.mark.req`)
+  - [x] 6.2 Crear `tests/integration/test_services_integration.py` contra `JsonRepository` real sobre `tmp_path` (0 mocks, snapshot protector de `data/`) automatizando los **12 escenarios clave de QA**, `seed_reference_scenario(reset=True)` y benchmark de latencia `NFR-2` (mediana de 5 corridas `< 100 ms` local, `< 500 ms` en CI) (`@pytest.mark.req`)
     - _Requirements: 7.2, 7.3, NFR-1, NFR-2, NFR-4_
 
-- [ ] 7. Sincronizar diagramas de arquitectura (`Architecture Views`), steering y matriz de trazabilidad
+- [x] 7. Sincronizar diagramas de arquitectura (`Architecture Views`), steering y matriz de trazabilidad
   - Actualizar Vistas 4, 5 y 6 en `docs/architecture/`, alinear `.kiro/steering/tech.md` L77 y regenerar `docs/traceability.md`.
   - _Requirements: 3.1, 6.4, 7.1, 7.4, NFR-3_
-  - [ ] 7.1 Actualizar `docs/architecture/diagrams.py` (Vistas 4, 5 y 6), regenerar `.drawio` y exportar `svg/` dejando `kspec diagrams check` en verde, y sincronizar `.kiro/steering/tech.md` L77 y `.claude/rules/kiro-steering-tech.md` (`TradeNotFoundError`) dejando `kspec steering check` en verde
+  - [x] 7.1 Actualizar `docs/architecture/diagrams.py` (Vistas 4, 5 y 6), regenerar `.drawio` y exportar `svg/` dejando `kspec diagrams check` en verde, y sincronizar `.kiro/steering/tech.md` L77 y `.claude/rules/kiro-steering-tech.md` (`TradeNotFoundError`) dejando `kspec steering check` en verde
     - _Requirements: 3.1, 6.4, 7.1, NFR-3_
-  - [ ] 7.2 Regenerar `docs/traceability.md` con `kspec trace` y confirmar 100 % de cobertura y 0 pruebas huérfanas con `kspec trace check`
+  - [x] 7.2 Regenerar `docs/traceability.md` con `kspec trace` y confirmar 100 % de cobertura y 0 pruebas huérfanas con `kspec trace check`
     - _Requirements: 7.4, NFR-3_
 
 - [ ]* 8. Pruebas extra de carga con 500 ejecuciones/defectos sobre `DashboardMetrics` y múltiples ciclos de retest consecutivos
   - _Requirements: 6.1, NFR-2_
 
-- [ ] 9. Checkpoint final: ejecutar suite completa (`pytest --cov=src/fxqa`), `ruff check`, `ruff format --check`, `mypy src/fxqa`, `kspec lint`, `kspec diagrams check`, `kspec steering check` y `kspec trace check` y confirmar todo en verde
+- [x] 9. Checkpoint final: ejecutar suite completa (`pytest --cov=src/fxqa`), `ruff check`, `ruff format --check`, `mypy src/fxqa`, `kspec lint`, `kspec diagrams check`, `kspec steering check` y `kspec trace check` y confirmar todo en verde
 
 ## Execution Order
 Olas de tareas. Las tareas de una misma ola no dependen entre sí y pueden ejecutarse en paralelo.

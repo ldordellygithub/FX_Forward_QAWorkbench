@@ -554,10 +554,10 @@
         <mxCell id="componentes-s-val" value="&lt;b&gt;validation_service.py · ValidationService&lt;/b&gt;&lt;br&gt;Orquesta registro FX Forward, verifica unicidad de trade_id vía puerto y rechaza sin persistir si falla BR-01..BR-07." style="fontFamily=Helvetica;rounded=1;whiteSpace=wrap;html=1;arcSize=6;fillColor=#85BBF0;strokeColor=#5D82A8;fontColor=#0B2545;fontSize=10;align=left;spacingLeft=8;spacingRight=6;verticalAlign=top;spacingTop=4;kiroRole=leaf;" parent="componentes-1" vertex="1">
           <mxGeometry x="80" y="470" width="244" height="140" as="geometry" />
         </mxCell>
-        <mxCell id="componentes-s-exe" value="&lt;b&gt;execution_service.py · ExecutionService&lt;/b&gt;&lt;br&gt;Carga trade, valida BR-09, invoca CashflowCalculator, persiste Execution append-only (incluye INVALID sobre trade válido) y dispara DefectService." style="fontFamily=Helvetica;rounded=1;whiteSpace=wrap;html=1;arcSize=6;fillColor=#85BBF0;strokeColor=#5D82A8;fontColor=#0B2545;fontSize=10;align=left;spacingLeft=8;spacingRight=6;verticalAlign=top;spacingTop=4;kiroRole=leaf;" parent="componentes-1" vertex="1">
+        <mxCell id="componentes-s-exe" value="&lt;b&gt;execution_service.py · ExecutionService&lt;/b&gt;&lt;br&gt;Ejecuta validaciones (BR-08..BR-10, raw_input ≤ 500), persiste append-only, coordina DefectService, calcula DashboardMetrics y seed/reset EUR/USD." style="fontFamily=Helvetica;rounded=1;whiteSpace=wrap;html=1;arcSize=6;fillColor=#85BBF0;strokeColor=#5D82A8;fontColor=#0B2545;fontSize=10;align=left;spacingLeft=8;spacingRight=6;verticalAlign=top;spacingTop=4;kiroRole=leaf;" parent="componentes-1" vertex="1">
           <mxGeometry x="336" y="470" width="244" height="140" as="geometry" />
         </mxCell>
-        <mxCell id="componentes-s-def" value="&lt;b&gt;defect_service.py · DefectService&lt;/b&gt;&lt;br&gt;Deduplica abiertos por (trade_id, rule_code), adjunta execution_ids, calcula severidad/prioridad y valida cierre con retest PASS." style="fontFamily=Helvetica;rounded=1;whiteSpace=wrap;html=1;arcSize=6;fillColor=#85BBF0;strokeColor=#5D82A8;fontColor=#0B2545;fontSize=10;align=left;spacingLeft=8;spacingRight=6;verticalAlign=top;spacingTop=4;kiroRole=leaf;" parent="componentes-1" vertex="1">
+        <mxCell id="componentes-s-def" value="&lt;b&gt;defect_service.py · DefectService&lt;/b&gt;&lt;br&gt;Deduplica activos por (trade_id, rule_code), vincula retest PASS (link_pass_retest), edita notas ≤ 500 y cierra fail-closed OPEN→IN_PROGRESS→RESOLVED." style="fontFamily=Helvetica;rounded=1;whiteSpace=wrap;html=1;arcSize=6;fillColor=#85BBF0;strokeColor=#5D82A8;fontColor=#0B2545;fontSize=10;align=left;spacingLeft=8;spacingRight=6;verticalAlign=top;spacingTop=4;kiroRole=leaf;" parent="componentes-1" vertex="1">
           <mxGeometry x="592" y="470" width="243" height="140" as="geometry" />
         </mxCell>
         <mxCell id="componentes-l-dom" value="Domain Layer · src/fxqa/domain/ (100 % biblioteca estándar Python · sin Streamlit ni I/O)" style="fontFamily=Helvetica;rounded=1;whiteSpace=wrap;html=1;arcSize=3;fontSize=12;fontStyle=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fillColor=#EAF6EC;strokeColor=#3C9A50;fontColor=#1E5E2E;kiroRole=container;" parent="componentes-1" vertex="1">
@@ -572,7 +572,7 @@
         <mxCell id="componentes-d-cf" value="&lt;b&gt;cashflow.py · CashflowCalculator&lt;/b&gt;&lt;br&gt;Expected Quote = Base Notional × Forward Rate&lt;br&gt;Decimal ROUND_HALF_UP 0.01 · forward_rate exacto&lt;br&gt;Patas BUY_BASE / SELL_BASE · 5 divisas 2 dec" style="fontFamily=Helvetica;rounded=1;whiteSpace=wrap;html=1;arcSize=6;fillColor=#85BBF0;strokeColor=#5D82A8;fontColor=#0B2545;fontSize=10;align=left;spacingLeft=8;spacingRight=6;verticalAlign=top;spacingTop=4;kiroRole=leaf;" parent="componentes-1" vertex="1">
           <mxGeometry x="80" y="794" width="368" height="94" as="geometry" />
         </mxCell>
-        <mxCell id="componentes-d-prt" value="&lt;b&gt;ports.py · FXQARepository / RepositoryProtocol&lt;/b&gt;&lt;br&gt;Protocolos segregados (Trade · Execution · Defect)&lt;br&gt;typing.Protocol sin disco, JSON ni frameworks" style="fontFamily=Helvetica;rounded=1;whiteSpace=wrap;html=1;arcSize=6;fillColor=#85BBF0;strokeColor=#5D82A8;fontColor=#0B2545;fontSize=10;align=left;spacingLeft=8;spacingRight=6;verticalAlign=top;spacingTop=4;kiroRole=leaf;" parent="componentes-1" vertex="1">
+        <mxCell id="componentes-d-prt" value="&lt;b&gt;ports.py · FXQARepository + ResettableRepository&lt;/b&gt;&lt;br&gt;Protocolos segregados (Trade · Execution · Defect · Reset)&lt;br&gt;typing.Protocol sin disco, JSON ni frameworks" style="fontFamily=Helvetica;rounded=1;whiteSpace=wrap;html=1;arcSize=6;fillColor=#85BBF0;strokeColor=#5D82A8;fontColor=#0B2545;fontSize=10;align=left;spacingLeft=8;spacingRight=6;verticalAlign=top;spacingTop=4;kiroRole=leaf;" parent="componentes-1" vertex="1">
           <mxGeometry x="467" y="794" width="368" height="94" as="geometry" />
         </mxCell>
         <mxCell id="componentes-l-inf" value="Infrastructure Layer · src/fxqa/repositories/" style="fontFamily=Helvetica;rounded=1;whiteSpace=wrap;html=1;arcSize=3;fontSize=12;fontStyle=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fillColor=#F3EAF8;strokeColor=#8E44AD;fontColor=#5B2C6F;kiroRole=container;" parent="componentes-1" vertex="1">
@@ -858,22 +858,22 @@
             <mxPoint x="1395" y="719" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="secuencia-validacion-y-retest-f20" value="alt [trade inexistente o falla BR-09 / parseo]" style="fontFamily=Helvetica;shape=umlFrame;whiteSpace=wrap;html=1;width=310;height=22;boundedLbl=1;verticalAlign=middle;align=left;spacingLeft=6;fillColor=none;strokeColor=#5A6B7B;fontSize=10;fontStyle=1;fontColor=#2B3A4A;kiroRole=container;" parent="secuencia-validacion-y-retest-1" vertex="1">
+        <mxCell id="secuencia-validacion-y-retest-f20" value="alt [trade inexistente o falla BR-08 / BR-09 / parseo]" style="fontFamily=Helvetica;shape=umlFrame;whiteSpace=wrap;html=1;width=310;height=22;boundedLbl=1;verticalAlign=middle;align=left;spacingLeft=6;fillColor=none;strokeColor=#5A6B7B;fontSize=10;fontStyle=1;fontColor=#2B3A4A;kiroRole=container;" parent="secuencia-validacion-y-retest-1" vertex="1">
           <mxGeometry x="658" y="741" width="829" height="496" as="geometry" />
         </mxCell>
-        <mxCell id="secuencia-validacion-y-retest-m21" value="validate_execution_inputs(BR-09)" style="fontFamily=Helvetica;html=1;endArrow=block;endFill=1;strokeColor=#2B3A4A;strokeWidth=1.2;fontSize=10;fontColor=#1B2A3A;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;" parent="secuencia-validacion-y-retest-1" edge="1">
+        <mxCell id="secuencia-validacion-y-retest-m21" value="parse_decimal_input + evaluate (BR-08/BR-09)" style="fontFamily=Helvetica;html=1;endArrow=block;endFill=1;strokeColor=#2B3A4A;strokeWidth=1.2;fontSize=10;fontColor=#1B2A3A;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;" parent="secuencia-validacion-y-retest-1" edge="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="750" y="787" as="sourcePoint" />
             <mxPoint x="965" y="787" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="secuencia-validacion-y-retest-m22" value="INVALID + explicación" style="fontFamily=Helvetica;html=1;endArrow=block;endFill=1;strokeColor=#2B3A4A;strokeWidth=1.2;fontSize=10;fontColor=#1B2A3A;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;dashed=1;dashPattern=5 3;endArrow=open;endFill=0;strokeColor=#5A6B7B;fontColor=#3A4A5A;" parent="secuencia-validacion-y-retest-1" edge="1">
+        <mxCell id="secuencia-validacion-y-retest-m22" value="TradeNotFoundError (sin escribir) o INVALID" style="fontFamily=Helvetica;html=1;endArrow=block;endFill=1;strokeColor=#2B3A4A;strokeWidth=1.2;fontSize=10;fontColor=#1B2A3A;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;dashed=1;dashPattern=5 3;endArrow=open;endFill=0;strokeColor=#5A6B7B;fontColor=#3A4A5A;" parent="secuencia-validacion-y-retest-1" edge="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="965" y="821" as="sourcePoint" />
             <mxPoint x="750" y="821" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="secuencia-validacion-y-retest-s23" value="Si el Trade existe: persiste evidencia INVALID en executions.json (campos nulables)" style="fontFamily=Helvetica;rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#EEF4FB;strokeColor=#7FA7D1;fontSize=10;fontColor=#1B2A3A;align=left;spacingLeft=6;spacingRight=6;kiroRole=leaf;" parent="secuencia-validacion-y-retest-1" vertex="1">
+        <mxCell id="secuencia-validacion-y-retest-s23" value="Si el Trade existe: persiste INVALID (nulables, raw_input ≤ 500) sin crear defecto" style="fontFamily=Helvetica;rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#EEF4FB;strokeColor=#7FA7D1;fontSize=10;fontColor=#1B2A3A;align=left;spacingLeft=6;spacingRight=6;kiroRole=leaf;" parent="secuencia-validacion-y-retest-1" vertex="1">
           <mxGeometry x="760" y="843" width="310" height="36" as="geometry" />
         </mxCell>
         <mxCell id="secuencia-validacion-y-retest-sp24" value="" style="fontFamily=Helvetica;html=1;endArrow=none;dashed=1;dashPattern=6 3;strokeColor=#5A6B7B;" parent="secuencia-validacion-y-retest-1" edge="1">
@@ -900,19 +900,19 @@
             <mxPoint x="1395" y="981" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="secuencia-validacion-y-retest-m28" value="handle_failed_execution(EXE-0001)" style="fontFamily=Helvetica;html=1;endArrow=block;endFill=1;strokeColor=#2B3A4A;strokeWidth=1.2;fontSize=10;fontColor=#1B2A3A;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;" parent="secuencia-validacion-y-retest-1" edge="1">
+        <mxCell id="secuencia-validacion-y-retest-m28" value="record_failed_execution(EXE-0001)" style="fontFamily=Helvetica;html=1;endArrow=block;endFill=1;strokeColor=#2B3A4A;strokeWidth=1.2;fontSize=10;fontColor=#1B2A3A;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;" parent="secuencia-validacion-y-retest-1" edge="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="750" y="1015" as="sourcePoint" />
             <mxPoint x="1180" y="1015" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="secuencia-validacion-y-retest-m29" value="find_open_defect(trade_id, AMOUNT_MISMATCH)" style="fontFamily=Helvetica;html=1;endArrow=block;endFill=1;strokeColor=#2B3A4A;strokeWidth=1.2;fontSize=10;fontColor=#1B2A3A;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;" parent="secuencia-validacion-y-retest-1" edge="1">
+        <mxCell id="secuencia-validacion-y-retest-m29" value="list_defects(trade_id) [busca activo OPEN/IN_PROGRESS]" style="fontFamily=Helvetica;html=1;endArrow=block;endFill=1;strokeColor=#2B3A4A;strokeWidth=1.2;fontSize=10;fontColor=#1B2A3A;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;" parent="secuencia-validacion-y-retest-1" edge="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="1180" y="1049" as="sourcePoint" />
             <mxPoint x="1395" y="1049" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="secuencia-validacion-y-retest-f30" value="alt [ya existe abierto vs nuevo defecto]" style="fontFamily=Helvetica;shape=umlFrame;whiteSpace=wrap;html=1;width=280;height=22;boundedLbl=1;verticalAlign=middle;align=left;spacingLeft=6;fillColor=none;strokeColor=#5A6B7B;fontSize=10;fontStyle=1;fontColor=#2B3A4A;kiroRole=container;" parent="secuencia-validacion-y-retest-1" vertex="1">
+        <mxCell id="secuencia-validacion-y-retest-f30" value="alt [ya existe activo vs nuevo defecto]" style="fontFamily=Helvetica;shape=umlFrame;whiteSpace=wrap;html=1;width=280;height=22;boundedLbl=1;verticalAlign=middle;align=left;spacingLeft=6;fillColor=none;strokeColor=#5A6B7B;fontSize=10;fontStyle=1;fontColor=#2B3A4A;kiroRole=container;" parent="secuencia-validacion-y-retest-1" vertex="1">
           <mxGeometry x="1096" y="1071" width="383" height="120" as="geometry" />
         </mxCell>
         <mxCell id="secuencia-validacion-y-retest-m31" value="append execution_id a defect.execution_ids (sin duplicar)" style="fontFamily=Helvetica;html=1;endArrow=block;endFill=1;strokeColor=#2B3A4A;strokeWidth=1.2;fontSize=10;fontColor=#1B2A3A;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;" parent="secuencia-validacion-y-retest-1" edge="1">
@@ -927,7 +927,7 @@
             <mxPoint x="1479" y="1145" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="secuencia-validacion-y-retest-m33" value="create_defect(DEF-0001, OPEN, CRITICAL, priority=HIGH)" style="fontFamily=Helvetica;html=1;endArrow=block;endFill=1;strokeColor=#2B3A4A;strokeWidth=1.2;fontSize=10;fontColor=#1B2A3A;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;" parent="secuencia-validacion-y-retest-1" edge="1">
+        <mxCell id="secuencia-validacion-y-retest-m33" value="save_defect(DEF-0001, OPEN, CRITICAL, priority=HIGH)" style="fontFamily=Helvetica;html=1;endArrow=block;endFill=1;strokeColor=#2B3A4A;strokeWidth=1.2;fontSize=10;fontColor=#1B2A3A;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;" parent="secuencia-validacion-y-retest-1" edge="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="1180" y="1161" as="sourcePoint" />
             <mxPoint x="1395" y="1161" as="targetPoint" />
@@ -948,7 +948,7 @@
             <mxPoint x="320" y="1311" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="secuencia-validacion-y-retest-m41" value="update_status(DEF-0001, IN_PROGRESS) → save_defect" style="fontFamily=Helvetica;html=1;endArrow=block;endFill=1;strokeColor=#2B3A4A;strokeWidth=1.2;fontSize=10;fontColor=#1B2A3A;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;" parent="secuencia-validacion-y-retest-1" edge="1">
+        <mxCell id="secuencia-validacion-y-retest-m41" value="transition_status(DEF-0001, IN_PROGRESS) → save_defect" style="fontFamily=Helvetica;html=1;endArrow=block;endFill=1;strokeColor=#2B3A4A;strokeWidth=1.2;fontSize=10;fontColor=#1B2A3A;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;" parent="secuencia-validacion-y-retest-1" edge="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="320" y="1345" as="sourcePoint" />
             <mxPoint x="1180" y="1345" as="targetPoint" />
@@ -966,13 +966,13 @@
             <mxPoint x="750" y="1413" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="secuencia-validacion-y-retest-m44" value="evaluate(BR-08..BR-10) → diff=0.00 → PASS" style="fontFamily=Helvetica;html=1;endArrow=block;endFill=1;strokeColor=#2B3A4A;strokeWidth=1.2;fontSize=10;fontColor=#1B2A3A;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;" parent="secuencia-validacion-y-retest-1" edge="1">
+        <mxCell id="secuencia-validacion-y-retest-m44" value="evaluate(BR-08..BR-10) → diff=0.00 → PASS (BR-10)" style="fontFamily=Helvetica;html=1;endArrow=block;endFill=1;strokeColor=#2B3A4A;strokeWidth=1.2;fontSize=10;fontColor=#1B2A3A;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;" parent="secuencia-validacion-y-retest-1" edge="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="750" y="1447" as="sourcePoint" />
             <mxPoint x="965" y="1447" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="secuencia-validacion-y-retest-m45" value="append_execution(EXE-0002) [conserva EXE-0001 intacta]" style="fontFamily=Helvetica;html=1;endArrow=block;endFill=1;strokeColor=#2B3A4A;strokeWidth=1.2;fontSize=10;fontColor=#1B2A3A;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;" parent="secuencia-validacion-y-retest-1" edge="1">
+        <mxCell id="secuencia-validacion-y-retest-m45" value="append_execution(EXE-0002) + link_pass_retest [conserva EXE-0001]" style="fontFamily=Helvetica;html=1;endArrow=block;endFill=1;strokeColor=#2B3A4A;strokeWidth=1.2;fontSize=10;fontColor=#1B2A3A;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;" parent="secuencia-validacion-y-retest-1" edge="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="750" y="1481" as="sourcePoint" />
             <mxPoint x="1395" y="1481" as="targetPoint" />
@@ -984,7 +984,7 @@
             <mxPoint x="320" y="1515" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="secuencia-validacion-y-retest-m47" value="validate_pass_after_failure + save_defect(RESOLVED)" style="fontFamily=Helvetica;html=1;endArrow=block;endFill=1;strokeColor=#2B3A4A;strokeWidth=1.2;fontSize=10;fontColor=#1B2A3A;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;" parent="secuencia-validacion-y-retest-1" edge="1">
+        <mxCell id="secuencia-validacion-y-retest-m47" value="transition_status(RESOLVED) [fail-closed] + save_defect" style="fontFamily=Helvetica;html=1;endArrow=block;endFill=1;strokeColor=#2B3A4A;strokeWidth=1.2;fontSize=10;fontColor=#1B2A3A;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;" parent="secuencia-validacion-y-retest-1" edge="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="320" y="1549" as="sourcePoint" />
             <mxPoint x="1180" y="1549" as="targetPoint" />
@@ -1049,8 +1049,8 @@
         <mxCell id="modelo-conceptual-def-h" value="&lt;b&gt;QADefect&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:9px&quot;&gt;data/defects.json · trazabilidad completa&lt;/span&gt;" style="fontFamily=Helvetica;rounded=0;whiteSpace=wrap;html=1;fillColor=#DCE9F7;strokeColor=#3C7FC0;strokeWidth=1.5;fontSize=11;fontColor=#0B2545;align=center;verticalAlign=middle;kiroRole=leaf;" parent="modelo-conceptual-1" vertex="1">
           <mxGeometry x="680" y="545" width="460" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="modelo-conceptual-def" value="• &lt;b&gt;defect_id&lt;/b&gt;: PK único (DEF-0001…)&lt;br&gt;• trade_id: FK → FXForwardTrade · rule_code&lt;br&gt;• unicidad abierta por (trade_id, rule_code)&lt;br&gt;• initial_execution_id · latest_execution_id&lt;br&gt;• execution_ids: lista append-only de ejecuciones&lt;br&gt;• expected_amount · actual_amount (Decimal str)&lt;br&gt;• severity: CRITICAL | HIGH | MEDIUM | LOW (editable)&lt;br&gt;• priority: HIGH | MEDIUM | LOW (editable)&lt;br&gt;• status: OPEN → IN_PROGRESS → RESOLVED&lt;br&gt;&lt;br&gt;&lt;i&gt;Cierre exige retest PASS posterior; nuevo FAIL crea nuevo Defect.&lt;/i&gt;" style="fontFamily=Helvetica;rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3C7FC0;strokeWidth=1.5;fontSize=10;fontColor=#1B2A3A;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=8;kiroRole=leaf;" parent="modelo-conceptual-1" vertex="1">
-          <mxGeometry x="680" y="585" width="460" height="204" as="geometry" />
+        <mxCell id="modelo-conceptual-def" value="• &lt;b&gt;defect_id&lt;/b&gt;: PK único (DEF-0001…)&lt;br&gt;• trade_id: FK → FXForwardTrade · rule_code&lt;br&gt;• unicidad abierta por (trade_id, rule_code)&lt;br&gt;• initial_execution_id · latest_execution_id&lt;br&gt;• execution_ids: lista append-only de ejecuciones&lt;br&gt;• expected_amount · actual_amount · @property difference (0.01)&lt;br&gt;• severity (CRITICAL..LOW) · priority (HIGH..LOW) · description ≤ 500&lt;br&gt;• status: OPEN → IN_PROGRESS → RESOLVED · created_at / updated_at UTC&lt;br&gt;&lt;br&gt;&lt;i&gt;Cierre exige retest PASS posterior; nuevo FAIL crea nuevo Defect.&lt;/i&gt;" style="fontFamily=Helvetica;rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3C7FC0;strokeWidth=1.5;fontSize=10;fontColor=#1B2A3A;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=8;kiroRole=leaf;" parent="modelo-conceptual-1" vertex="1">
+          <mxGeometry x="680" y="585" width="460" height="189" as="geometry" />
         </mxCell>
         <mxCell id="modelo-conceptual-m1" value="calcula" style="fontFamily=Helvetica;edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#3C7FC0;strokeWidth=1.3;fontSize=10;fontColor=#1B2A3A;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.402;exitDx=0;exitDy=0;entryX=0;entryY=0.543;entryDx=0;entryDy=0;" parent="modelo-conceptual-1" edge="1" source="modelo-conceptual-trade" target="modelo-conceptual-cf">
           <mxGeometry relative="1" as="geometry" />
@@ -1070,7 +1070,7 @@
         <mxCell id="modelo-conceptual-m2b" value="0..*" style="fontFamily=Helvetica;text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=10;fontColor=#2B3A4A;kiroRole=text;" parent="modelo-conceptual-1" vertex="1">
           <mxGeometry x="293" y="524" width="30" height="16" as="geometry" />
         </mxCell>
-        <mxCell id="modelo-conceptual-m3" value="origina /&lt;br&gt;retestea" style="fontFamily=Helvetica;edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#3C7FC0;strokeWidth=1.3;fontSize=10;fontColor=#1B2A3A;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.564;exitDx=0;exitDy=0;entryX=0;entryY=0.564;entryDx=0;entryDy=0;" parent="modelo-conceptual-1" edge="1" source="modelo-conceptual-exec" target="modelo-conceptual-def">
+        <mxCell id="modelo-conceptual-m3" value="origina /&lt;br&gt;retestea" style="fontFamily=Helvetica;edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#3C7FC0;strokeWidth=1.3;fontSize=10;fontColor=#1B2A3A;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.564;exitDx=0;exitDy=0;entryX=0;entryY=0.608;entryDx=0;entryDy=0;" parent="modelo-conceptual-1" edge="1" source="modelo-conceptual-exec" target="modelo-conceptual-def">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="modelo-conceptual-m3a" value="1..*" style="fontFamily=Helvetica;text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=10;fontColor=#2B3A4A;kiroRole=text;" parent="modelo-conceptual-1" vertex="1">
