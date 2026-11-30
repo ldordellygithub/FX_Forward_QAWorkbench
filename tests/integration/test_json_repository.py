@@ -11,6 +11,7 @@ import json
 import os
 import random
 import statistics
+import sys
 import time
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
@@ -623,7 +624,9 @@ def test_json_repository_500_records_read_and_atomic_write_latency(
     assert median_read_ms < 50.0, (
         f"Mediana de lectura de 500 registros excedió 50 ms: {median_read_ms:.2f} ms"
     )
-    write_limit_ms = 500.0 if os.getenv("CI") else 50.0
+    write_limit_ms = (
+        500.0 if os.getenv("CI") else (150.0 if sys.gettrace() is not None else 50.0)
+    )
     assert median_write_ms < write_limit_ms, (
         f"Mediana de escritura atómica con fsync excedió {write_limit_ms:.0f} ms: "
         f"{median_write_ms:.2f} ms"

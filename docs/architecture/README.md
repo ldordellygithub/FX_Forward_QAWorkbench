@@ -22,7 +22,8 @@
 | [0003](../adr/0003-precision-decimal-estricta.md) | Precisión financiera estricta con Decimal y prohibición de float | Aceptado |
 | [0004](../adr/0004-persistencia-json-atomica-e-historial-inmutable.md) | Persistencia JSON local con escritura atómica e historial inmutable de ejecuciones | Aceptado |
 | [0005](../adr/0005-contrato-modelo-datos-y-ciclo-de-vida-defectos.md) | Contrato del modelo de datos, trazabilidad de defectos y ciclo de estados | Aceptado |
-| [0006](../adr/0006-despliegue-demo-streamlit-cloud-y-aislamiento-por-sesion.md) | Publicación de demo gratuita en Streamlit Community Cloud y modo dual de persistencia por sesión | Aceptado |
+| [0006](../adr/0006-despliegue-demo-streamlit-cloud-y-aislamiento-por-sesion.md) | Publicación de demo gratuita en Streamlit Community Cloud y modo dual de persistencia por sesión | Aceptado * |
+| [0007](../adr/0007-modo-session-temp-por-defecto-fail-safe.md) | Modo `session_temp` por defecto (*fail-safe*) para persistencia dual | Aceptado |
 
 ## Steering
 

@@ -34,15 +34,15 @@ ingeniería para una aplicación local sin nube. Lo que no se aplica va a [Riesg
 
 ## Comandos habituales
 
-> Provisionales: aún no existen `requirements.txt`, `app.py`, `src/` ni `tests/`; se validarán contra el repositorio en cuanto se cree la primera spec.
-
 ```bash
-.venv/bin/pip install -r requirements.txt                    # instalar dependencias (provisional)
-.venv/bin/pytest                                             # ejecutar suite de pruebas (provisional)
-.venv/bin/pytest --cov=src/fxqa --cov-report=term-missing    # pruebas con cobertura (provisional)
-.venv/bin/ruff check src tests && .venv/bin/mypy src/fxqa    # lint y chequeo de tipos (provisional; instalar en Fase 1)
-.venv/bin/streamlit run app.py --server.address 127.0.0.1    # ejecutar interfaz local solo en loopback (provisional)
-kspec status && kspec steering check && kspec diagrams check # validar fundación, steering y arquitectura (real)
+.venv/bin/pip install -r requirements.txt                                        # instalar dependencias acotadas
+.venv/bin/pytest                                                                 # ejecutar suite completa (unit, integration, ui)
+.venv/bin/pytest --cov=src/fxqa --cov-report=term-missing                        # pruebas con cobertura (≥ 80 % domain, services, ui)
+.venv/bin/ruff check src tests app.py && .venv/bin/ruff format --check src tests app.py
+MYPYPATH=src .venv/bin/mypy src/fxqa app.py                                      # chequeo de tipos estático
+FXQA_STORAGE_MODE=local .venv/bin/streamlit run app.py --server.address 127.0.0.1 # interfaz local persistente en data/ (solo loopback)
+.venv/bin/streamlit run app.py --server.address 127.0.0.1                        # interfaz local en modo seguro session_temp (por defecto)
+kspec status && kspec steering check && kspec diagrams check && kspec trace check # validar specs, steering, arquitectura y trazabilidad
 ```
 
 ## Arquitectura
@@ -102,11 +102,11 @@ Vistas completas (C4, componentes, secuencias, modelo conceptual): [docs/archite
 
 | Entorno | Propósito | Datos |
 | --- | --- | --- |
-| `local` | Desarrollo, ejecución interactiva local y demostración offline | `FXQA_STORAGE_MODE=local`: datasets sintéticos persistentes en `data/{trades,executions,defects}.json` |
-| `demo` | Demo interactiva pública en Streamlit Community Cloud (`*.streamlit.app`) para entrevistadores y usuarios finales | `FXQA_STORAGE_MODE=session_temp`: directorio temporal efímero aislado por sesión (`st.session_state`), precargado con el escenario `EUR/USD` + botón «Restablecer datos de demo» |
+| `local` | Desarrollo, ejecución interactiva local y demostración offline | `FXQA_STORAGE_MODE=local` (explícito): datasets sintéticos persistentes en `data/{trades,executions,defects}.json` o `FXQA_DATA_DIR`, sin botón destructivo Reset |
+| `demo` | Demo interactiva pública en Streamlit Community Cloud (`*.streamlit.app`) para entrevistadores y usuarios finales | `FXQA_STORAGE_MODE=session_temp` (**por defecto *fail-safe***, `ADR-0007`): directorio temporal `/tmp/fxqa-session-*/` aislado por sesión (`st.session_state`), precargado con el escenario `EUR/USD` + botón «Restablecer datos de demo» |
 | `test` | Pruebas unitarias, integración, regresión, UI y CI | Directorios efímeros aislados (`tmp_path` de Pytest); nunca modifica `data/` del usuario |
 
-- Configuración mediante constantes tipadas y rutas inyectables con variables de entorno en `UPPER_SNAKE_CASE` (`FXQA_STORAGE_MODE` = `local` | `session_temp`, `FXQA_DATA_DIR`, `FXQA_DEFAULT_TOLERANCE`).
+- Configuración mediante constantes tipadas y rutas inyectables con variables de entorno en `UPPER_SNAKE_CASE` (`FXQA_STORAGE_MODE` = `session_temp` por defecto | `local`, `FXQA_DATA_DIR`, `FXQA_DEFAULT_TOLERANCE` por defecto `0.01`).
 - Sin secretos ni credenciales en el repositorio ni en Streamlit Secrets; cualquier archivo `.env` local queda excluido por `.gitignore` y `.cursorignore`.
 
 ## Seguridad
@@ -133,7 +133,7 @@ Vistas completas (C4, componentes, secuencias, modelo conceptual): [docs/archite
 
 ## Estándares de calidad
 
-- **Pruebas:** Pytest 9.2.0 + `pytest-cov` 7.1.0 + `streamlit.testing.v1.AppTest`; cobertura **≥ 80 %** en `src/fxqa/domain/` y `src/fxqa/services/`. Nombres `test_<función>_<escenario>_<resultado>`, estructura Arrange → Act → Assert, uso de `@pytest.mark.parametrize` en tablas de reglas y bordes.
+- **Pruebas:** Pytest 9.2.0 + `pytest-cov` 7.1.0 + `streamlit.testing.v1.AppTest`; cobertura **≥ 80 %** en `src/fxqa/domain/`, `src/fxqa/services/` y `src/fxqa/ui/`. Nombres `test_<función>_<escenario>_<resultado>`, estructura Arrange → Act → Assert, uso de `@pytest.mark.parametrize` en tablas de reglas y bordes.
 - **Trazabilidad:** El marcador `req` se registra en `pytest.ini` con `addopts = --strict-markers` y `markers = req(ids): criterios EARS que verifica la prueba` para compatibilidad con `kspec trace check`.
 - **Aislamiento y pruebas reales:** Unit tests sin I/O (repositorios en memoria o mocks en el borde); integration tests contra `JsonRepository` real sobre `tmp_path` sin mocks en todo el camino feliz (admitiendo únicamente dos tests negativos de inyección controlada de `OSError` en `os.fsync` y `os.replace` para verificar limpieza de temporales e integridad atómica en `Req 5.4`). Ninguna prueba se declara aprobada sin haberse ejecutado.
 - **Lint, formato y tipos:** Tipado estático completo (`type hints`) en todo `src/fxqa/`; `ruff` (lint + formato) y `mypy` (chequeo de tipos estricto) decididos para instalación en `.venv` durante `/precommit-setup` y Fase 1.
@@ -153,7 +153,7 @@ Prácticas recomendadas que el proyecto decide **no** aplicar, con su motivo.
 | --- | --- | --- | --- | --- | --- |
 | R-1 | Persistencia en JSON sin motor transaccional ACID multi-archivo ni persistencia compartida: en local escrituras simultáneas podrían pisarse y un fallo entre `executions.json` y `defects.json` puede dejar un `FAIL` sin defecto; en demo pública (`Streamlit Community Cloud`) el sistema de archivos es efímero y se borra al reiniciar o dormir el contenedor | Fiabilidad | Medio | En local es monousuario con `os.replace()` atómico e idempotencia al conciliar defectos; en demo pública el modo `session_temp` aísla a cada entrevistador y recarga el escenario `EUR/USD` en 1 clic (aprobado por el propietario; ver `ADR-0006`) | Si se requiere persistencia colaborativa multiusuario (P2) |
 | R-2 | Datos almacenados en disco local/efímero en texto plano sin cifrado de aplicación ni gestor de secretos en nube | Seguridad | Medio | Solo se procesan datos sintéticos de demostración sin PII ni credenciales; añadir cifrado en reposo sería sobreingeniería para la criticidad baja (aprobado por el propietario) | Antes de usar cualquier dato real |
-| R-3 | Sin infraestructura cloud productiva, sin redundancia multi-zona, sin backups remotos y con modo sleep por inactividad en el plan gratuito de Streamlit Community Cloud | Fiabilidad | Medio | Restricción explícita de presupuesto US\$ 0/mes y naturaleza demostrativa; el código vive en GitHub y los datos sintéticos se restauran instantáneamente (aprobado por el propietario; ver `ADR-0006`) | Si pasa a operación productiva con SLO (P2) |
+| R-3 | Sin infraestructura cloud productiva, sin redundancia multi-zona, sin backups remotos, con modo sleep por inactividad en el plan gratuito de Streamlit Community Cloud y sin purga activa de directorios `/tmp/fxqa-session-*` al expirar sesiones individuales | Fiabilidad | Medio | Restricción explícita de presupuesto US\$ 0/mes y naturaleza demostrativa; el código vive en GitHub, los datos sintéticos se restauran instantáneamente y los directorios `/tmp/fxqa-session-*` se limpian al dormir/reiniciar el contenedor, aceptable con el tope de 500 registros por sesión y visitas puntuales de entrevistadores (aprobado por el propietario; ver `ADR-0006`, `ADR-0007`) | Si pasa a operación productiva con SLO (P2) |
 | R-4 | Sin monitoreo externo 24/7 ni alertas push automatizadas | Excelencia operativa | Medio | Herramienta demostrativa local y demo pública bajo demanda; la operación 24/7 está fuera del alcance del MVP (aprobado por el propietario) | Si se despliega como servicio continuo |
 | R-5 | Sin autenticación ni autorización de usuarios en la interfaz Streamlit (incluida la URL pública de la demo en `*.streamlit.app`) | Seguridad | Medio | La demo está pensada para que entrevistadores técnicos y usuarios finales la prueben sin barreras de registro, con sesiones efímeras aisladas, límites de tamaño/volumen y datos 100 % sintéticos (aprobado por el propietario; ver `ADR-0006`) | Antes de manejar datos reales, clientes o persistencia compartida |
 
