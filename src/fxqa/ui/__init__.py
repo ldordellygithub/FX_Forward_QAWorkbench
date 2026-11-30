@@ -12,6 +12,8 @@ from fxqa.ui.guide import (
 )
 from fxqa.ui.presenters import (
     DASHBOARD_RECENT_LIMIT,
+    GITHUB_BADGE_MARKDOWN,
+    GITHUB_REPO_URL,
     NAV_VIEWS,
     SIDE_OPTIONS,
     SUPPORTED_CURRENCY_OPTIONS,
@@ -44,6 +46,8 @@ from fxqa.ui.runtime import (
 __all__ = [
     "DASHBOARD_RECENT_LIMIT",
     "DEFAULT_STORAGE_MODE",
+    "GITHUB_BADGE_MARKDOWN",
+    "GITHUB_REPO_URL",
     "LOG_FORMAT",
     "NAV_VIEWS",
     "SESSION_TEMP_PREFIX",

@@ -48,6 +48,14 @@ SIDE_OPTIONS: tuple[str, ...] = tuple(side.value for side in ForwardSide)
 
 DASHBOARD_RECENT_LIMIT: int = 20
 
+GITHUB_REPO_URL: str = "https://github.com/ldordellygithub/FX_Forward_QAWorkbench"
+GITHUB_BADGE_MARKDOWN: str = (
+    "[![Ver código fuente en GitHub]"
+    "(https://img.shields.io/badge/GitHub-Ver_c%C3%B3digo_fuente-181717"
+    "?style=for-the-badge&logo=github&logoColor=white)]"
+    f"({GITHUB_REPO_URL})"
+)
+
 _SEVERITY_ORDER: tuple[DefectSeverity, ...] = (
     DefectSeverity.CRITICAL,
     DefectSeverity.HIGH,
