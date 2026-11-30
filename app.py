@@ -125,6 +125,8 @@ def main() -> None:
     )
     from fxqa.ui.guide import WIDGET_TOOLTIPS
     from fxqa.ui.presenters import (
+        GITHUB_BADGE_MARKDOWN,
+        GITHUB_REPO_URL,
         NAV_VIEWS,
         build_disclaimer_text,
         map_domain_error,
@@ -160,6 +162,14 @@ def main() -> None:
         st.warning(warning)
 
     st.sidebar.title("FX Forward QA Workbench")
+    st.sidebar.markdown(GITHUB_BADGE_MARKDOWN)
+    st.sidebar.link_button(
+        "Ver código fuente en GitHub",
+        GITHUB_REPO_URL,
+        icon=":material/code:",
+        width="stretch",
+        help="Abre el repositorio público en GitHub para revisar el código fuente, tests y arquitectura.",
+    )
     st.sidebar.caption(f"Modo de persistencia: `{config.storage_mode}`")
     raw_view = st.sidebar.radio(
         "Navegación",

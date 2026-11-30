@@ -118,8 +118,12 @@ def test_default_session_temp_preload_dashboard_and_five_views() -> None:
     assert recent_records[0]["Rule Code"] == "AMOUNT_MISMATCH"
     assert recent_records[0]["Difference"] == "1000.00"
 
-    # Navegar por las 5 vistas: disclaimer permanente, modo activo y sin nuevo tmpdir
+    # Navegar por las 5 vistas: disclaimer permanente, enlace GitHub, modo activo y sin nuevo tmpdir
     assert tuple(at.sidebar.radio(key="fxqa_nav_view").options) == NAV_VIEWS
+    assert any(
+        "https://github.com/ldordellygithub/FX_Forward_QAWorkbench" in md.value
+        for md in at.sidebar.markdown
+    )
     assert any("session_temp" in cap.value for cap in at.sidebar.caption)
     for view_name in NAV_VIEWS:
         _select_view(at, view_name)
