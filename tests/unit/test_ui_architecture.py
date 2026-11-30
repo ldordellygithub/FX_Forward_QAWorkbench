@@ -140,7 +140,7 @@ def test_readme_sections_honesty_and_bounded_requirements() -> None:
         "FXQA_DATA_DIR",
         "FXQA_DEFAULT_TOLERANCE",
         "Python 3.11",
-        "https://fx-forward-qa-workbench.streamlit.app",
+        "https://fx-forward-demo-workbench.streamlit.app",
     ]
     for snippet in required_snippets:
         assert snippet.lower() in readme_lower, f"Falta en README.md: {snippet}"
