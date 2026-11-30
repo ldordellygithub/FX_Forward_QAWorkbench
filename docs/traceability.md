@@ -11,6 +11,7 @@ Estado: ✅ prueba etiquetada y tareas hechas · 📝 verificación manual justi
 | 1 | [fase-1-dominio-y-persistencia](#fase-1-dominio-y-persistencia) | en curso | 37 | 37 | 0 | 0 | 100 % |
 | 2 | [fase-2-servicios-de-aplicacion](#fase-2-servicios-de-aplicacion) | en curso | 35 | 35 | 0 | 0 | 100 % |
 | 3 | [fase-3-interfaz-streamlit-y-demo](#fase-3-interfaz-streamlit-y-demo) | en curso | 59 | 57 | 2 | 0 | 100 % |
+| — | [guia-interactiva-ui](#guia-interactiva-ui) | cerrada | 15 | 15 | 0 | 0 | 100 % |
 
 | Fase | Specs | Criterios verificados |
 | --- | --- | --- |
@@ -169,6 +170,28 @@ Estado: ✅ prueba etiquetada y tareas hechas · 📝 verificación manual justi
 | NFR | NFR-4 | `requirements.txt`, `.github/workflows/kiro-specs.yml` | D3, ADR 0001, ADR 0006 | 1 ✓, 1.1 ✓, 1.2 ✓, 6 ✓, 6.1 ✓ | `tests/unit/test_ui_architecture.py::test_readme_sections_honesty_and_bounded_requirements` | ✅ |
 | NFR | NFR-5 | `src/fxqa/ui/presenters.py`, `src/fxqa/ui/views.py`, `tests/unit/test_ui_architecture.py` | D2, ADR 0003 | 2 ✓, 2.2 ✓, 2.3 ✓, 2.5 ✓, 3 ✓, 3.1 ✓, 5 ✓, 5.1 ✓, 5.2 ✓, 11 ✓ | `tests/ui/test_app_e2e.py::test_default_session_temp_preload_dashboard_and_five_views`<br>`tests/ui/test_app_e2e.py::test_trade_registration_valid_and_invalid_preserves_inputs`<br>`tests/unit/test_ui_architecture.py::test_property_4_presentation_ast_boundary_and_no_float_widgets`<br>`tests/unit/test_ui_runtime_and_presenters.py::test_filters_evidence_defects_and_defect_outcome_classification`<br>`tests/unit/test_ui_runtime_and_presenters.py::test_property_2_invalid_tolerance_fallback_and_exact_decimal_formatting` | ✅ |
 | NFR | NFR-6 | `app.py`, `.streamlit/config.toml`, `README.md` | D1, D5, ADR 0006, ADR 0007 | 1 ✓, 1.1 ✓, 1.2 ✓, 3 ✓, 3.2 ✓, 6 ✓, 6.1 ✓, 10 ✓, 11 ✓ | `tests/unit/test_ui_architecture.py::test_ci_workflow_manual_checks_adr_and_architecture_docs_synced`<br>`tests/unit/test_ui_architecture.py::test_readme_sections_honesty_and_bounded_requirements`<br>`tests/unit/test_ui_runtime_and_presenters.py::test_map_domain_error_actionable_and_hides_internal_details` | ✅ |
+
+## guia-interactiva-ui
+
+[Requisitos](../.kiro/specs/guia-interactiva-ui/requirements.md) · [Diseño](../.kiro/specs/guia-interactiva-ui/design.md) · [Tareas](../.kiro/specs/guia-interactiva-ui/tasks.md) · 15/15 criterios verificados (100 %) · cerrada · tareas 6/6
+
+| Requisito | Criterio | Componentes | Decisiones | Tareas | Pruebas | Estado |
+| --- | --- | --- | --- | --- | --- | --- |
+| **1** · each of the five Streamlit views to provide an on-demand con | 1.1 | `src/fxqa/ui/guide.py` (`VIEW_GUIDES`, `get_view_guide`) | D1 | 1 ✓, 2 ✓ | `tests/unit/test_ui_guide.py::test_view_guides_cover_all_five_views_with_honest_complete_content` | ✅ |
+| 1 | 1.2 | `src/fxqa/ui/views.py` (`_render_view_header` con `st.popover` y `st.tabs`) | D2 | 3 ✓, 4 ✓ | `tests/ui/test_app_guide_e2e.py::test_interactive_guide_toggle_live_journey_5_of_5_and_reset` | ✅ |
+| 1 | 1.3 | `src/fxqa/ui/guide.py` (`WIDGET_TOOLTIPS`), `src/fxqa/ui/views.py` (`help=...`) | D1, D2 | 1 ✓, 2 ✓, 3 ✓, 4 ✓ | `tests/ui/test_app_guide_e2e.py::test_interactive_guide_toggle_live_journey_5_of_5_and_reset`<br>`tests/unit/test_ui_guide.py::test_view_guides_cover_all_five_views_with_honest_complete_content` | ✅ |
+| 1 | 1.4 | `src/fxqa/ui/guide.py`, `src/fxqa/ui/views.py` | D1 | 1 ✓, 2 ✓, 3 ✓, 4 ✓ | `tests/ui/test_app_guide_e2e.py::test_interactive_guide_toggle_live_journey_5_of_5_and_reset`<br>`tests/unit/test_ui_guide.py::test_view_guides_cover_all_five_views_with_honest_complete_content` | ✅ |
+| **2** · an interactive sidebar toggle that displays a live 5-step QA | 2.1 | `app.py` (`st.sidebar.toggle("Modo guía interactiva")`) | D2 | 3 ✓, 4 ✓ | `tests/ui/test_app_guide_e2e.py::test_interactive_guide_toggle_live_journey_5_of_5_and_reset` | ✅ |
+| 2 | 2.2 | `src/fxqa/ui/guide.py` (`evaluate_qa_journey`), `src/fxqa/ui/views.py` (`render_qa_journey_panel`), `app.py` | D1, D2 | 1 ✓, 2 ✓, 3 ✓, 4 ✓ | `tests/ui/test_app_guide_e2e.py::test_interactive_guide_toggle_live_journey_5_of_5_and_reset`<br>`tests/unit/test_ui_guide.py::test_property_1_evaluate_qa_journey_all_32_combinations_integer_progress` | ✅ |
+| 2 | 2.3 | `src/fxqa/ui/guide.py` (`evaluate_qa_journey`), `src/fxqa/ui/views.py`, `app.py` | D1, D2 | 1 ✓, 2 ✓, 3 ✓, 4 ✓ | `tests/ui/test_app_guide_e2e.py::test_interactive_guide_toggle_live_journey_5_of_5_and_reset`<br>`tests/unit/test_ui_guide.py::test_property_1_evaluate_qa_journey_all_32_combinations_integer_progress` | ✅ |
+| 2 | 2.4 | `app.py` (`_clear_ui_widget_state` preserva `fxqa_guide_mode`) | D2 | 3 ✓, 4 ✓ | `tests/ui/test_app_guide_e2e.py::test_interactive_guide_toggle_live_journey_5_of_5_and_reset` | ✅ |
+| 2 | 2.5 | `src/fxqa/ui/guide.py`, `src/fxqa/ui/views.py` (`render_qa_journey_panel`) | D1 | 1 ✓, 2 ✓, 3 ✓, 4 ✓ | `tests/ui/test_app_guide_e2e.py::test_interactive_guide_toggle_live_journey_5_of_5_and_reset`<br>`tests/unit/test_ui_guide.py::test_property_1_evaluate_qa_journey_all_32_combinations_integer_progress` | ✅ |
+| **3** · the interactive guide module to remain pure, fast, strictly  | 3.1 | `src/fxqa/ui/guide.py`, `tests/unit/test_ui_architecture.py` | D1, ADR 0002 | 1 ✓, 2 ✓, 4 ✓, 5 ✓ | `tests/ui/test_app_guide_e2e.py::test_interactive_guide_toggle_live_journey_5_of_5_and_reset`<br>`tests/unit/test_ui_guide.py::test_guide_module_ast_is_pure_and_float_free` | ✅ |
+| 3 | 3.2 | `src/fxqa/ui/guide.py`, `tests/unit/test_ui_architecture.py` | D1, ADR 0003 | 1 ✓, 2 ✓, 4 ✓ | `tests/ui/test_app_guide_e2e.py::test_interactive_guide_toggle_live_journey_5_of_5_and_reset`<br>`tests/unit/test_ui_guide.py::test_guide_module_ast_is_pure_and_float_free`<br>`tests/unit/test_ui_guide.py::test_property_1_evaluate_qa_journey_all_32_combinations_integer_progress` | ✅ |
+| 3 | 3.3 | `tests/unit/test_ui_guide.py`, `tests/ui/test_app_guide_e2e.py`, `tests/ui/test_app_performance.py` | D1, D2 | 2 ✓, 4 ✓ | `tests/ui/test_app_guide_e2e.py::test_interactive_guide_toggle_live_journey_5_of_5_and_reset`<br>`tests/unit/test_ui_guide.py::test_property_1_evaluate_qa_journey_all_32_combinations_integer_progress`<br>`tests/unit/test_ui_guide.py::test_view_guides_cover_all_five_views_with_honest_complete_content` | ✅ |
+| **NFR** · No funcionales | NFR-1 | `requirements.txt`, `src/fxqa/ui/views.py` | D2, ADR 0001 | 1 ✓, 3 ✓, 4 ✓ | `tests/ui/test_app_guide_e2e.py::test_interactive_guide_toggle_live_journey_5_of_5_and_reset` | ✅ |
+| NFR | NFR-2 | `src/fxqa/ui/guide.py`, `tests/ui/test_app_performance.py` | D1 | 1 ✓, 3 ✓, 4 ✓ | `tests/ui/test_app_guide_e2e.py::test_interactive_guide_toggle_live_journey_5_of_5_and_reset` | ✅ |
+| NFR | NFR-3 | `src/fxqa/ui/guide.py`, `docs/architecture/diagrams.py`, `docs/traceability.md` | D1 | 1 ✓, 2 ✓, 3 ✓, 5 ✓ | `tests/unit/test_ui_guide.py::test_guide_module_ast_is_pure_and_float_free` | ✅ |
 
 ## Pruebas huérfanas
 

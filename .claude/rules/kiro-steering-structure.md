@@ -35,10 +35,11 @@ fx-forward-qa-workbench/
 │       ├── repositories/         # Infrastructure Layer (implementación de persistencia atómica JSON)
 │       │   ├── __init__.py
 │       │   └── json_repository.py
-│       └── ui/                   # Presentation Support (configuración pura, presentadores sin float y 5 vistas Streamlit)
+│       └── ui/                   # Presentation Support (configuración pura, presentadores sin float, guía contextual y 5 vistas Streamlit)
 │           ├── __init__.py
 │           ├── runtime.py        # Resolución FXQA_* (default session_temp), AppContainer y logging
 │           ├── presenters.py     # Formateo Decimal exacto, filtros, disclaimer y mapeo seguro de errores
+│           ├── guide.py          # Guías contextuales por vista, tooltips nativos y recorrido QA vivo (0 float)
 │           └── views.py          # 5 vistas Streamlit (solo st.text_input para montos/tasas/tolerancias)
 ├── .streamlit/                   # Configuración de endurecimiento UI (showErrorDetails = "none", sin telemetría)
 │   └── config.toml
@@ -59,7 +60,7 @@ fx-forward-qa-workbench/
 └── .kiro/                        # Steering, specs y hooks
 ```
 
-No se crearán capas, abstracciones ni archivos vacíos sin necesidad demostrable; la capa de presentación se mantiene acotada a `app.py` (composition root) y los tres módulos cohesivos de `src/fxqa/ui/` (`runtime.py`, `presenters.py`, `views.py`).
+No se crearán capas, abstracciones ni archivos vacíos sin necesidad demostrable; la capa de presentación se mantiene acotada a `app.py` (composition root) y los cuatro módulos cohesivos de `src/fxqa/ui/` (`runtime.py`, `presenters.py`, `guide.py`, `views.py`).
 
 ## Regla de dependencias
 
