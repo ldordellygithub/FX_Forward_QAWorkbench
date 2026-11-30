@@ -26,7 +26,7 @@
 
 ---
 
-## Demo interactiva en vivo (sin instalar nada · US$ 0/mes)
+## Demo interactiva en vivo (FREE)
 
 - **URL en producción (demo):** **<https://fx-forward-demo-workbench.streamlit.app/>**
 - **Aislamiento total por visitante (`session_temp` por defecto · `ADR-0007`):** cada usuario recibe su propio directorio temporal efímero (`/tmp/fxqa-session-*/`) guardado en `st.session_state`, sin compartir datos con otros visitantes y sin secretos ni variables de entorno en Streamlit Community Cloud (desplegado desde `main`, entrypoint `app.py`, **Python 3.11**).
