@@ -842,7 +842,7 @@ p.box(
 )
 p.group(
     "l-ui",
-    "Presentation Layer · src/fxqa/ui/ (runtime · presenters · views — sin reglas financieras ni fxqa.repositories)",
+    "Presentation Layer · src/fxqa/ui/ (runtime · presenters · guide · views — sin reglas financieras ni fxqa.repositories)",
     BAND + "fillColor=#FDF2E3;strokeColor=#E0A040;fontColor=#8A5A00;",
     60,
     228,

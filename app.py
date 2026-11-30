@@ -123,6 +123,7 @@ def main() -> None:
         StorageLimitExceededError,
         TradeNotFoundError,
     )
+    from fxqa.ui.guide import WIDGET_TOOLTIPS
     from fxqa.ui.presenters import (
         NAV_VIEWS,
         build_disclaimer_text,
@@ -132,6 +133,7 @@ def main() -> None:
     from fxqa.ui.views import (
         render_dashboard,
         render_defect_management,
+        render_qa_journey_panel,
         render_reports,
         render_testing_lab,
         render_trade_registration,
@@ -165,6 +167,12 @@ def main() -> None:
         key="fxqa_nav_view",
     )
     selected_view = NAV_VIEWS[0] if raw_view is None else raw_view
+    guide_enabled = st.sidebar.toggle(
+        "Modo guía interactiva",
+        value=False,
+        key="fxqa_guide_mode",
+        help=WIDGET_TOOLTIPS["guide_toggle"],
+    )
 
     try:
         container = get_or_create_container(config, PROJECT_ROOT)
@@ -206,8 +214,14 @@ def main() -> None:
 
         _render_flash_message()
 
+        journey_slot = st.container() if guide_enabled else None
+
         view_fn = view_dispatch.get(selected_view, render_dashboard)
         view_fn(container)
+
+        if journey_slot is not None:
+            with journey_slot:
+                render_qa_journey_panel(container)
 
     except (
         RepositoryCorruptionError,

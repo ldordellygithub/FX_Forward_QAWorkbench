@@ -27,6 +27,11 @@ from fxqa.domain.rules import (
     MAX_TRADE_ID_LENGTH,
 )
 from fxqa.services.execution_service import ExecutionRunResult
+from fxqa.ui.guide import (
+    WIDGET_TOOLTIPS,
+    evaluate_qa_journey,
+    get_view_guide,
+)
 from fxqa.ui.presenters import (
     DASHBOARD_RECENT_LIMIT,
     SIDE_OPTIONS,
@@ -59,25 +64,114 @@ def _narrow_date(value: object, fallback: date) -> date:
     return fallback
 
 
+def _render_view_header(view_name: str, title: str | None = None) -> None:
+    """Renderiza el título de la vista junto al popover contextual de ayuda."""
+    guide = get_view_guide(view_name)
+    header_col, help_col = st.columns([4, 1])
+    header_col.header(view_name if title is None else title)
+    with help_col.popover("❓ Guía de este módulo"):
+        st.markdown(f"**{guide.view_name}** — {guide.summary}")
+        tab_how, tab_fields, tab_try = st.tabs(
+            ["Cómo funciona", "Campos y reglas", "Qué probar aquí"]
+        )
+        with tab_how:
+            for idx, item in enumerate(guide.how_it_works, start=1):
+                st.markdown(f"{idx}. {item}")
+        with tab_fields:
+            lines = [
+                "| Campo | Qué hace | Regla | Ejemplo |",
+                "| --- | --- | --- | --- |",
+            ]
+            for field in guide.fields:
+                lines.append(
+                    f"| **{field.field_name}** | {field.description} | "
+                    f"`{field.rule_code}` | `{field.example}` |"
+                )
+            st.markdown("\n".join(lines))
+        with tab_try:
+            for tip in guide.try_this:
+                st.markdown(f"- {tip}")
+
+
+def render_qa_journey_panel(container: AppContainer) -> None:
+    """Muestra el recorrido interactivo de 5 pasos sincronizado con el estado real."""
+    metrics = container.execution_service.get_dashboard_metrics()
+    trades = container.validation_service.list_trades()
+    progress = evaluate_qa_journey(metrics, trades)
+
+    with st.container(border=True):
+        st.subheader(
+            f"🧭 Recorrido QA interactivo · {progress.completed_count}/{progress.total_count} "
+            f"pasos completados ({progress.progress_percent} %)"
+        )
+        st.progress(progress.progress_percent)
+        cols = st.columns(progress.total_count)
+        for col, step in zip(cols, progress.steps, strict=True):
+            icon = "✅" if step.completed else "⬜"
+            col.markdown(
+                f"{icon} **Paso {step.step_number}**\n\n"
+                f"{step.title}\n\n"
+                f"*Vista: `{step.target_view}`*"
+            )
+        if progress.next_step is not None:
+            st.caption(
+                f"Siguiente paso sugerido → Paso {progress.next_step.step_number} "
+                f"({progress.next_step.target_view}): {progress.next_step.instruction}"
+            )
+        else:
+            st.success(
+                "¡Recorrido QA completo (5/5)! Has verificado de punta a punta "
+                "el ciclo FX Forward."
+            )
+
+
 def render_dashboard(container: AppContainer) -> None:
     """Renderiza el QA Dashboard ejecutivo a partir de ``ExecutionService``."""
-    st.header("QA Dashboard")
+    _render_view_header("Dashboard", title="QA Dashboard")
 
     metrics = container.execution_service.get_dashboard_metrics()
     executions = container.execution_service.list_executions()
 
     row1 = st.columns(5)
-    row1[0].metric("Total Trades", str(metrics.total_trades))
-    row1[1].metric("Total Executions", str(metrics.total_executions))
-    row1[2].metric("PASS", str(metrics.pass_count))
-    row1[3].metric("FAIL", str(metrics.fail_count))
-    row1[4].metric("INVALID", str(metrics.invalid_count))
+    row1[0].metric(
+        "Total Trades",
+        str(metrics.total_trades),
+        help=WIDGET_TOOLTIPS["kpi_total_trades"],
+    )
+    row1[1].metric(
+        "Total Executions",
+        str(metrics.total_executions),
+        help=WIDGET_TOOLTIPS["kpi_total_executions"],
+    )
+    row1[2].metric("PASS", str(metrics.pass_count), help=WIDGET_TOOLTIPS["kpi_pass"])
+    row1[3].metric("FAIL", str(metrics.fail_count), help=WIDGET_TOOLTIPS["kpi_fail"])
+    row1[4].metric(
+        "INVALID",
+        str(metrics.invalid_count),
+        help=WIDGET_TOOLTIPS["kpi_invalid"],
+    )
 
     row2 = st.columns(4)
-    row2[0].metric("Pass Rate", format_pass_rate(metrics))
-    row2[1].metric("Open Defects", str(metrics.open_defects))
-    row2[2].metric("In Progress Defects", str(metrics.in_progress_defects))
-    row2[3].metric("Resolved Defects", str(metrics.resolved_defects))
+    row2[0].metric(
+        "Pass Rate",
+        format_pass_rate(metrics),
+        help=WIDGET_TOOLTIPS["kpi_pass_rate"],
+    )
+    row2[1].metric(
+        "Open Defects",
+        str(metrics.open_defects),
+        help=WIDGET_TOOLTIPS["kpi_open_defects"],
+    )
+    row2[2].metric(
+        "In Progress Defects",
+        str(metrics.in_progress_defects),
+        help=WIDGET_TOOLTIPS["kpi_in_progress_defects"],
+    )
+    row2[3].metric(
+        "Resolved Defects",
+        str(metrics.resolved_defects),
+        help=WIDGET_TOOLTIPS["kpi_resolved_defects"],
+    )
 
     st.subheader("Distribución de severidad de defectos")
     st.dataframe(
@@ -104,7 +198,7 @@ def render_dashboard(container: AppContainer) -> None:
 
 def render_trade_registration(container: AppContainer) -> None:
     """Renderiza el formulario de alta contractual FX Forward y el listado."""
-    st.header("Trade Registration")
+    _render_view_header("Trade Registration")
 
     with st.form("trade_registration_form", clear_on_submit=False):
         col1, col2 = st.columns(2)
@@ -114,6 +208,7 @@ def render_trade_registration(container: AppContainer) -> None:
                 max_chars=MAX_TRADE_ID_LENGTH,
                 key="reg_trade_id",
                 placeholder="Ej. FX-EURUSD-0002",
+                help=WIDGET_TOOLTIPS["reg_trade_id"],
             )
             base_currency = _narrow_str(
                 st.selectbox(
@@ -121,6 +216,7 @@ def render_trade_registration(container: AppContainer) -> None:
                     SUPPORTED_CURRENCY_OPTIONS,
                     index=0,
                     key="reg_base_currency",
+                    help=WIDGET_TOOLTIPS["reg_base_currency"],
                 ),
                 SUPPORTED_CURRENCY_OPTIONS[0],
             )
@@ -129,12 +225,14 @@ def render_trade_registration(container: AppContainer) -> None:
                 max_chars=MAX_DECIMAL_INPUT_LENGTH,
                 key="reg_base_notional",
                 placeholder="Ej. 100000.00",
+                help=WIDGET_TOOLTIPS["reg_base_notional"],
             )
             trade_date = _narrow_date(
                 st.date_input(
                     "Trade Date",
                     value=_DEFAULT_TRADE_DATE,
                     key="reg_trade_date",
+                    help=WIDGET_TOOLTIPS["reg_trade_date"],
                 ),
                 _DEFAULT_TRADE_DATE,
             )
@@ -146,6 +244,7 @@ def render_trade_registration(container: AppContainer) -> None:
                     SIDE_OPTIONS,
                     index=0,
                     key="reg_side",
+                    help=WIDGET_TOOLTIPS["reg_side"],
                 ),
                 SIDE_OPTIONS[0],
             )
@@ -155,6 +254,7 @@ def render_trade_registration(container: AppContainer) -> None:
                     SUPPORTED_CURRENCY_OPTIONS,
                     index=1,
                     key="reg_quote_currency",
+                    help=WIDGET_TOOLTIPS["reg_quote_currency"],
                 ),
                 SUPPORTED_CURRENCY_OPTIONS[1],
             )
@@ -163,12 +263,14 @@ def render_trade_registration(container: AppContainer) -> None:
                 max_chars=MAX_DECIMAL_INPUT_LENGTH,
                 key="reg_forward_rate",
                 placeholder="Ej. 1.1045",
+                help=WIDGET_TOOLTIPS["reg_forward_rate"],
             )
             settlement_date = _narrow_date(
                 st.date_input(
                     "Settlement Date",
                     value=_DEFAULT_SETTLEMENT_DATE,
                     key="reg_settlement_date",
+                    help=WIDGET_TOOLTIPS["reg_settlement_date"],
                 ),
                 _DEFAULT_SETTLEMENT_DATE,
             )
@@ -250,7 +352,7 @@ def _render_execution_run_result(result: ExecutionRunResult) -> None:
 
 def render_testing_lab(container: AppContainer) -> None:
     """Renderiza el laboratorio de validación de cashflows y retests."""
-    st.header("Testing Lab")
+    _render_view_header("Testing Lab")
 
     trades = container.validation_service.list_trades()
     if not trades:
@@ -272,6 +374,7 @@ def render_testing_lab(container: AppContainer) -> None:
             "Operación a validar (Trade ID)",
             trade_ids,
             key="lab_trade_id",
+            help=WIDGET_TOOLTIPS["lab_trade_id"],
         ),
         trade_ids[0],
     )
@@ -294,6 +397,7 @@ def render_testing_lab(container: AppContainer) -> None:
                 max_chars=MAX_DECIMAL_INPUT_LENGTH,
                 key="lab_generated_amount",
                 placeholder="Ej. 111000.00 o 110000.00",
+                help=WIDGET_TOOLTIPS["lab_generated_amount"],
             )
         with col2:
             tolerance_text = st.text_input(
@@ -301,11 +405,13 @@ def render_testing_lab(container: AppContainer) -> None:
                 value=str(container.config.default_tolerance),
                 max_chars=MAX_DECIMAL_INPUT_LENGTH,
                 key="lab_tolerance",
+                help=WIDGET_TOOLTIPS["lab_tolerance"],
             )
         raw_note = st.text_input(
             "Nota / Raw Input de auditoría (opcional)",
             max_chars=MAX_RAW_INPUT_LENGTH,
             key="lab_raw_input",
+            help=WIDGET_TOOLTIPS["lab_raw_input"],
         )
         submitted = st.form_submit_button("Ejecutar validación de cashflow")
 
@@ -341,7 +447,7 @@ def render_testing_lab(container: AppContainer) -> None:
 
 def render_defect_management(container: AppContainer) -> None:
     """Renderiza el tablero de gestión del ciclo de vida y detalles de defectos."""
-    st.header("Defect Management")
+    _render_view_header("Defect Management")
 
     status_filter_options = ("Todos", *(s.value for s in DefectStatus))
     status_label = _narrow_str(
@@ -349,6 +455,7 @@ def render_defect_management(container: AppContainer) -> None:
             "Filtrar defectos por estado",
             status_filter_options,
             key="def_status_filter",
+            help=WIDGET_TOOLTIPS["def_status_filter"],
         ),
         "Todos",
     )
@@ -368,6 +475,7 @@ def render_defect_management(container: AppContainer) -> None:
             "Seleccionar defecto a gestionar",
             defect_ids,
             key="def_selected_id",
+            help=WIDGET_TOOLTIPS["def_selected_id"],
         ),
         defect_ids[0],
     )
@@ -389,6 +497,7 @@ def render_defect_management(container: AppContainer) -> None:
             all_statuses,
             index=all_statuses.index(selected.status.value),
             key=f"defect_target_status_{selected.defect_id}",
+            help=WIDGET_TOOLTIPS["def_target_status"],
         ),
         selected.status.value,
     )
@@ -422,6 +531,7 @@ def render_defect_management(container: AppContainer) -> None:
                     severity_options,
                     index=severity_options.index(selected.severity.value),
                     key=f"defect_severity_{selected.defect_id}",
+                    help=WIDGET_TOOLTIPS["def_severity"],
                 ),
                 selected.severity.value,
             )
@@ -432,6 +542,7 @@ def render_defect_management(container: AppContainer) -> None:
                     priority_options,
                     index=priority_options.index(selected.priority.value),
                     key=f"defect_priority_{selected.defect_id}",
+                    help=WIDGET_TOOLTIPS["def_priority"],
                 ),
                 selected.priority.value,
             )
@@ -439,6 +550,7 @@ def render_defect_management(container: AppContainer) -> None:
             "Description (máximo 500 caracteres)",
             value=selected.description,
             key=f"defect_description_{selected.defect_id}",
+            help=WIDGET_TOOLTIPS["def_description"],
         )
         save_details = st.form_submit_button("Guardar detalles del defecto")
 
@@ -465,7 +577,7 @@ def render_defect_management(container: AppContainer) -> None:
 
 def render_reports(container: AppContainer) -> None:
     """Renderiza el historial auditable completo de ejecuciones, evidencia y defectos."""
-    st.header("Reports")
+    _render_view_header("Reports")
 
     st.subheader("Historial de ejecuciones")
     all_executions = container.execution_service.list_executions()
@@ -481,6 +593,7 @@ def render_reports(container: AppContainer) -> None:
                 "Filtrar ejecuciones por Trade ID",
                 ("Todos", *trade_ids_available),
                 key="rep_trade_filter",
+                help=WIDGET_TOOLTIPS["rep_trade_filter"],
             ),
             "Todos",
         )
@@ -490,6 +603,7 @@ def render_reports(container: AppContainer) -> None:
                 "Filtrar ejecuciones por Estado",
                 ("Todos", *(s.value for s in ExecutionStatus)),
                 key="rep_exec_status_filter",
+                help=WIDGET_TOOLTIPS["rep_exec_status_filter"],
             ),
             "Todos",
         )
@@ -518,6 +632,7 @@ def render_reports(container: AppContainer) -> None:
                 "Inspeccionar evidencia detallada de ejecución",
                 exec_ids,
                 key="rep_selected_execution_id",
+                help=WIDGET_TOOLTIPS["rep_selected_execution_id"],
             ),
             exec_ids[0],
         )
@@ -535,6 +650,7 @@ def render_reports(container: AppContainer) -> None:
             "Filtrar historial de defectos por Estado",
             ("Todos", *(s.value for s in DefectStatus)),
             key="rep_defect_status_filter",
+            help=WIDGET_TOOLTIPS["rep_defect_status_filter"],
         ),
         "Todos",
     )
