@@ -9,3 +9,8 @@ __pycache__/
 .ruff_cache/
 .coverage
 htmlcov/
+
+# Copias autogeneradas de reglas de editores/asistentes locales (solo en local)
+.claude/
+.cursor/
+.github/instructions/
