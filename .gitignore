@@ -14,3 +14,6 @@ htmlcov/
 .claude/
 .cursor/
 .github/instructions/
+
+# Guía de desarrollo mantenida solo en local
+docs/guia-de-desarrollo.md
