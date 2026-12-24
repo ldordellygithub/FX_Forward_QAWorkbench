@@ -74,7 +74,7 @@
   - [x] 7.2 Actualizar `.kiro/steering/structure.md` (tabla de dependencias de `fxqa.repositories` → `fxqa.domain`: `models`, `rules`, `ports.py`) y `.kiro/steering/tech.md` (aclarar los 2 tests negativos de inyección de fallo de `Req 5.4` manteniendo 0 mocks en camino feliz), y generar la matriz inicial de trazabilidad con `kspec trace` verificando `kspec trace check`
     - _Requirements: 1.5, 5.4, 7.4, NFR-3_
 
-- [ ]* 8. Añadir pruebas extra de estrés de precisión y bordes Unicode en dominio y persistencia
+- [x] 8. Añadir pruebas extra de estrés de precisión y bordes Unicode en dominio y persistencia
   - Probar combinaciones exhaustivas de pares del catálogo MVP con tasas de 6+ decimales y 500 registros con texto Unicode en `explanation` y `raw_input` en `tests/unit/test_cashflow.py` y `tests/integration/test_json_repository.py`.
   - _Requirements: 3.2, 5.3, NFR-2_
 

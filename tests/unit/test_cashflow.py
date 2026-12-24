@@ -116,6 +116,65 @@ def test_calculate_cashflow_preserves_exact_forward_rate_precision(
     assert str(result.expected_quote_amount) == str(expected)
 
 
+_MVP_ORDERED_CURRENCY_PAIRS: tuple[tuple[str, str], ...] = tuple(
+    (base, quote)
+    for base in sorted(SUPPORTED_CURRENCIES)
+    for quote in sorted(SUPPORTED_CURRENCIES)
+    if base != quote
+)
+_HIGH_PRECISION_RATES: tuple[Decimal, ...] = (
+    Decimal("1.102555"),
+    Decimal("0.9123456"),
+    Decimal("123.456789"),
+)
+
+
+@pytest.mark.parametrize(("base_ccy", "quote_ccy"), _MVP_ORDERED_CURRENCY_PAIRS)
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:3.2",
+    "fase-1-dominio-y-persistencia:NFR-2",
+)
+def test_calculate_cashflow_exhaustive_mvp_pairs_with_high_precision_rates(
+    base_ccy: str,
+    quote_ccy: str,
+) -> None:
+    """Verifica las 20 combinaciones ordenadas del catálogo MVP con tasas de 6+ decimales."""
+    notional = Decimal("100000.00")
+    calculator = CashflowCalculator()
+
+    start = time.perf_counter()
+    for rate in _HIGH_PRECISION_RATES:
+        trade = _sample_trade(
+            base_currency=base_ccy,
+            quote_currency=quote_ccy,
+            base_notional=notional,
+            forward_rate=rate,
+        )
+        result = calculator.calculate(trade)
+
+        expected = (notional * rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        truncated_rate = rate.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        truncated_expected = (notional * truncated_rate).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+
+        assert rate.as_tuple().exponent <= -6
+        assert trade.forward_rate == rate
+        assert result.expected_quote_amount == expected
+        assert result.expected_quote_amount != truncated_expected
+        assert type(result.expected_quote_amount) is Decimal
+        assert result.expected_quote_amount.as_tuple().exponent == -2
+        assert result.receive_currency == base_ccy
+        assert result.pay_currency == quote_ccy
+        assert result.receive_amount == notional
+        assert result.pay_amount == expected
+        assert trade.forward_rate == rate
+    elapsed_ms = (time.perf_counter() - start) * 1000.0
+    assert elapsed_ms < 100.0, (
+        f"Latencia excedió 100 ms para {base_ccy}/{quote_ccy}: {elapsed_ms:.3f} ms"
+    )
+
+
 @pytest.mark.parametrize(
     ("base_ccy", "quote_ccy", "notional", "rate", "expected"),
     [

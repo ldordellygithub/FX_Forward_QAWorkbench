@@ -98,6 +98,35 @@ def _make_execution(
     )
 
 
+def _make_unicode_execution(
+    index: int,
+    *,
+    execution_id: str = "",
+    minute_offset: int = 0,
+) -> ValidationExecution:
+    """Construye una ejecución INVALID con texto Unicode en explanation y raw_input."""
+    base = _make_execution(
+        execution_id=execution_id,
+        status=ExecutionStatus.INVALID,
+        rule_code="BR-08",
+        generated=None,
+        tolerance=None,
+        difference=None,
+        raw_input=(
+            f"entrada inválida #{index:03d} — ñandú café € 漢字 привет "
+            f"مرحبا 🚀 cafe\u0301"
+        ),
+        minute_offset=minute_offset,
+    )
+    return replace(
+        base,
+        explanation=(
+            f"Desviación detectada #{index:03d} — explicación ñandú café € 漢字 "
+            f"привет e\u0301"
+        ),
+    )
+
+
 def _make_defect(
     defect_id: str = "",
     *,
@@ -631,6 +660,81 @@ def test_json_repository_500_records_read_and_atomic_write_latency(
         f"Mediana de escritura atómica con fsync excedió {write_limit_ms:.0f} ms: "
         f"{median_write_ms:.2f} ms"
     )
+
+
+@pytest.mark.req(
+    "fase-1-dominio-y-persistencia:5.3",
+    "fase-1-dominio-y-persistencia:NFR-2",
+    "fase-1-dominio-y-persistencia:7.3",
+)
+def test_json_repository_500_unicode_executions_roundtrip_and_latency(
+    tmp_path: Path,
+) -> None:
+    """Verifica 500 ejecuciones con Unicode en explanation/raw_input sin escapes ni latencia NFR-2."""
+    before_data = _snapshot_data_dir()
+    repo = JsonRepository(tmp_path, max_records_per_file=500)
+    executions_path = repo._resolve_store_path(JsonRepository.EXECUTIONS_FILENAME)
+
+    seeded = [
+        _make_unicode_execution(i, execution_id=f"EXE-{i:04d}", minute_offset=i)
+        for i in range(1, 496)
+    ]
+    repo._atomic_write_records(
+        executions_path, [repo._serialize_execution(e) for e in seeded]
+    )
+
+    # Registros #496..#500 por la API pública append_execution con fsync real
+    write_samples_ms: list[float] = []
+    expected_history = list(seeded)
+    for idx in range(496, 501):
+        candidate = _make_unicode_execution(idx, execution_id="", minute_offset=idx)
+        t0_write = time.perf_counter()
+        persisted = repo.append_execution(candidate)
+        write_samples_ms.append((time.perf_counter() - t0_write) * 1000.0)
+        assert persisted.execution_id == f"EXE-{idx:04d}"
+        expected_history.append(persisted)
+
+    read_samples_ms: list[float] = []
+    loaded: list[ValidationExecution] = []
+    for _ in range(5):
+        t0_read = time.perf_counter()
+        loaded = repo.list_executions()
+        read_samples_ms.append((time.perf_counter() - t0_read) * 1000.0)
+
+    assert len(loaded) == 500
+    assert loaded == expected_history
+    assert repo.get_execution("EXE-0500") == expected_history[-1]
+    assert repo.list_executions(trade_id="FX-2026-0001") == expected_history
+
+    # Inspección cruda: UTF-8 válido y Unicode literal (ensure_ascii=False, sin escapes)
+    raw_text = executions_path.read_text(encoding="utf-8")
+    raw_records = json.loads(raw_text)
+    assert len(raw_records) == 500
+    assert raw_records[0]["explanation"] == expected_history[0].explanation
+    assert raw_records[0]["raw_input"] == expected_history[0].raw_input
+    assert raw_records[-1]["explanation"] == expected_history[-1].explanation
+    assert raw_records[-1]["raw_input"] == expected_history[-1].raw_input
+    assert "ñandú" in raw_text
+    assert "漢字" in raw_text
+    assert "🚀" in raw_text
+    assert "\\u00f1" not in raw_text
+
+    median_read_ms = statistics.median(read_samples_ms)
+    median_write_ms = statistics.median(write_samples_ms)
+    assert median_read_ms < 50.0, (
+        f"Mediana de lectura de 500 ejecuciones Unicode excedió 50 ms: "
+        f"{median_read_ms:.2f} ms"
+    )
+    write_limit_ms = (
+        500.0 if os.getenv("CI") else (150.0 if sys.gettrace() is not None else 50.0)
+    )
+    assert median_write_ms < write_limit_ms, (
+        f"Mediana de escritura de 500 ejecuciones Unicode excedió "
+        f"{write_limit_ms:.0f} ms: {median_write_ms:.2f} ms"
+    )
+
+    assert [p.name for p in tmp_path.iterdir()] == [JsonRepository.EXECUTIONS_FILENAME]
+    assert _snapshot_data_dir() == before_data
 
 
 # ----------------------------------------------------------------------
