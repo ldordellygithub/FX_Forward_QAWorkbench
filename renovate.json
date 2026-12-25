@@ -25,8 +25,7 @@
       "description": "Agrupar dependencias Python con prefijo chore(deps)",
       "matchManagers": [
         "pip_requirements",
-        "pep621",
-        "uv"
+        "pep621"
       ],
       "groupName": "python-dependencies",
       "semanticCommitType": "chore",

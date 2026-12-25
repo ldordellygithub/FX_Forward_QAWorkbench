@@ -1,7 +1,8 @@
-# Generado por `kspec ci-init` (kit estilo Kiro) y potenciado con Sovereign CI v2.0 (DevSecOps).
-# Valida requisitos, diseño, tareas, diagramas, trazabilidad, calidad Python, SAST OWASP,
-# Dependency Review (OSV-Scanner), SBOM CycloneDX (Trivy), cobertura diferencial (diff-cover)
-# y reporte ejecutivo idempotente en PRs. 100 % portable: Forgejo Actions, act local y GitHub Actions.
+# Generado por `kspec ci-init` (kit estilo Kiro) y potenciado con Sovereign CI v3.0 (DevSecOps + Supply-Chain).
+# Valida requisitos, diseño, tareas, diagramas, trazabilidad, calidad Python, SAST OWASP (SARIF),
+# Dependency Review (OSV-Scanner), SBOM CycloneDX 1.7 (Trivy), artefactos descargables, cobertura
+# diferencial (diff-cover), reporte ejecutivo idempotente y AI Code Reviewer v2.0 (OpenCode Go/Zen + inline + DLP).
+# 100 % portable: Forgejo Actions, act local y GitHub Actions.
 name: kiro-specs
 
 on:
@@ -212,6 +213,26 @@ jobs:
 
           echo "osv_lock_status=${OSV_STATUS}" >> "$GITHUB_OUTPUT"
           echo "sbom_summary=${SBOM_STATUS}" >> "$GITHUB_OUTPUT"
+      - name: Adjuntar artefactos SBOM + Cobertura (Forgejo)
+        if: always() && github.actor != 'nektos/act' && github.server_url != 'https://github.com'
+        uses: actions/upload-artifact@c6a3b2bd78b3985e4b2f15397fec357f0fd808de # v3.2.2-node20
+        with:
+          name: sbom-and-coverage
+          path: |
+            sbom-cyclonedx.json
+            coverage.xml
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Adjuntar artefactos SBOM + Cobertura (GitHub)
+        if: always() && github.actor != 'nektos/act' && github.server_url == 'https://github.com'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-and-coverage
+          path: |
+            sbom-cyclonedx.json
+            coverage.xml
+          if-no-files-found: ignore
+          retention-days: 7
 
   devsecops:
     runs-on: ubuntu-latest
@@ -224,11 +245,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Cargar reglas OWASP centralizadas (sovereign-workflows@v1.0.0)
+      - name: Cargar reglas OWASP centralizadas (sovereign-workflows@v2.0.0)
         run: |
           set -euo pipefail
           rm -rf /tmp/sovereign-workflows
-          GIT_TERMINAL_PROMPT=0 timeout 15 git clone --depth 1 --branch v1.0.0 "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY_OWNER}/sovereign-workflows.git" /tmp/sovereign-workflows 2>/dev/null || true
+          GIT_TERMINAL_PROMPT=0 timeout 15 git clone --depth 1 --branch v2.0.0 "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY_OWNER}/sovereign-workflows.git" /tmp/sovereign-workflows 2>/dev/null || true
       - name: 1. Lint de workflows (actionlint)
         id: lint_wf
         run: |
@@ -239,7 +260,7 @@ jobs:
           else
             echo "status=⚠️ N/A (actionlint no preinstalado)" >> "$GITHUB_OUTPUT"
           fi
-      - name: 2. SAST OWASP (OpenGrep v2.2.0 + Bandit)
+      - name: 2. SAST OWASP (OpenGrep v2.2.0 SARIF + Bandit)
         id: sast
         run: |
           set -euo pipefail
@@ -253,8 +274,8 @@ jobs:
 
           ENGINES=()
           if command -v opengrep >/dev/null 2>&1 && [ -f /tmp/sovereign-workflows/rules/owasp-python.yml ]; then
-            opengrep scan --config /tmp/sovereign-workflows/rules/owasp-python.yml --error "${PY_TARGETS[@]}"
-            ENGINES+=(OpenGrep)
+            opengrep scan --config /tmp/sovereign-workflows/rules/owasp-python.yml --sarif-output=opengrep-sast.sarif --error "${PY_TARGETS[@]}"
+            ENGINES+=(OpenGrep-SARIF)
           fi
           if command -v bandit >/dev/null 2>&1; then
             bandit -r "${PY_TARGETS[@]}" -ll -q
@@ -267,16 +288,36 @@ jobs:
           else
             echo "status=⚠️ N/A (sin motores SAST)" >> "$GITHUB_OUTPUT"
           fi
-      - name: 3. Auditoría IaC y configuración (Trivy config)
+      - name: 3. Auditoría IaC y configuración (Trivy config SARIF)
         id: trivy_cfg
         run: |
           set -euo pipefail
           if command -v trivy >/dev/null 2>&1; then
-            trivy config --severity HIGH,CRITICAL --exit-code 1 .
-            echo "status=✅ PASS (0 HIGH/CRITICAL)" >> "$GITHUB_OUTPUT"
+            trivy config --severity HIGH,CRITICAL --format sarif --output trivy-config.sarif --exit-code 1 .
+            echo "status=✅ PASS (SARIF, 0 HIGH/CRITICAL)" >> "$GITHUB_OUTPUT"
           else
             echo "status=⚠️ N/A (Trivy no preinstalado)" >> "$GITHUB_OUTPUT"
           fi
+      - name: Adjuntar reportes SARIF DevSecOps (Forgejo)
+        if: always() && github.actor != 'nektos/act' && github.server_url != 'https://github.com'
+        uses: actions/upload-artifact@c6a3b2bd78b3985e4b2f15397fec357f0fd808de # v3.2.2-node20
+        with:
+          name: devsecops-sarif
+          path: |
+            opengrep-sast.sarif
+            trivy-config.sarif
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Adjuntar reportes SARIF DevSecOps (GitHub)
+        if: always() && github.actor != 'nektos/act' && github.server_url == 'https://github.com'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: devsecops-sarif
+          path: |
+            opengrep-sast.sarif
+            trivy-config.sarif
+          if-no-files-found: ignore
+          retention-days: 7
 
   quality-report:
     if: always() && github.event_name == 'pull_request'
@@ -299,11 +340,11 @@ jobs:
           STATUS_TRIVY: ${{ needs.python-quality.outputs.sbom_summary || needs.devsecops.outputs.trivy_config_status }}
           COVERAGE_TOTAL: ${{ needs.python-quality.outputs.coverage_total || 'N/A' }}
           COVERAGE_DIFF: ${{ needs.python-quality.outputs.coverage_diff || 'N/A' }}
-          EXTRA_NOTES: "Sovereign CI v2.0 · Push Protection server-side activo · Renovate Bot efímero semanal."
+          EXTRA_NOTES: "Sovereign CI v3.0 · Firma SSH verificada · Artefactos SBOM/SARIF adjuntos · AI Reviewer v2.0 (NVIDIA NIM + Gemini + DLP)."
         run: |
           set -euo pipefail
           rm -rf /tmp/sovereign-workflows
-          if GIT_TERMINAL_PROMPT=0 timeout 15 git clone --depth 1 --branch v1.0.0 "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY_OWNER}/sovereign-workflows.git" /tmp/sovereign-workflows 2>/dev/null; then
+          if GIT_TERMINAL_PROMPT=0 timeout 15 git clone --depth 1 --branch v2.0.0 "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY_OWNER}/sovereign-workflows.git" /tmp/sovereign-workflows 2>/dev/null; then
             python3 /tmp/sovereign-workflows/scripts/pr_quality_comment.py
           else
             echo "Reporte publicado en Step Summary (sovereign-workflows no disponible en este servidor)."
@@ -312,7 +353,7 @@ jobs:
   ai-review:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 4
     continue-on-error: true
     permissions:
       contents: read
@@ -323,16 +364,22 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: AI Code & Security Review opcional (fail-open con compuerta DLP Zero-Leak)
+      - name: Sovereign AI Code & Security Review v2.0 (NVIDIA NIM + Gemini + Inline + DLP)
         env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          OLLAMA_CLOUD_API_KEY: ${{ secrets.OLLAMA_CLOUD_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           set -euo pipefail
           rm -rf /tmp/sovereign-workflows
-          if GIT_TERMINAL_PROMPT=0 timeout 15 git clone --depth 1 --branch v1.0.0 "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY_OWNER}/sovereign-workflows.git" /tmp/sovereign-workflows 2>/dev/null; then
+          if GIT_TERMINAL_PROMPT=0 timeout 15 git clone --depth 1 --branch v2.0.0 "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY_OWNER}/sovereign-workflows.git" /tmp/sovereign-workflows 2>/dev/null; then
             python3 /tmp/sovereign-workflows/scripts/ai_pr_reviewer.py
           else
             echo "AI_REVIEW_SKIPPED: sovereign-workflows no disponible en este servidor."
