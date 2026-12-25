@@ -7,7 +7,16 @@ name: kiro-specs
 # Se ejecuta en cada cambio: una migración, IaC o un workflow nuevo exigen su vista de arquitectura.
 on:
   push:
+    branches:
+      - main
   pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened, edited]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -52,7 +61,12 @@ jobs:
         run: python3 .kiro/tools/kiro_trace.py check .
       - name: Commits por criterio (resumen de la ejecución)
         if: always()
-        run: python3 .kiro/tools/kiro_trace.py commits . >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            python3 .kiro/tools/kiro_trace.py commits . >> "$GITHUB_STEP_SUMMARY"
+          else
+            python3 .kiro/tools/kiro_trace.py commits .
+          fi
 
   pr-title:
     if: github.event_name == 'pull_request'
@@ -66,7 +80,7 @@ jobs:
           python3 - <<'PY'
           import os, re, sys
           title = os.environ["TITLE"]
-          ok = re.match(r"^(feat|fix|refactor|test|docs|chore|ci|perf)(\([a-z0-9-]+\))?!?: \S", title)
+          ok = re.match(r"^(feat|fix|refactor|test|docs|chore|ci|perf)(\([a-z0-9-]+(,[a-z0-9-]+)*\))?!?: \S", title)
           print(("OK: " if ok else "ERROR (usa tipo(scope): descripción): ") + title)
           sys.exit(0 if ok else 1)
           PY
@@ -79,9 +93,20 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Escanear secretos con gitleaks CLI v8.30.1 (portable Forgejo / act / GitHub)
+        run: |
+          set -euo pipefail
+          if ! command -v gitleaks >/dev/null 2>&1; then
+            GITLEAKS_VER="8.30.1"
+            GITLEAKS_SHA="551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+            curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VER}/gitleaks_${GITLEAKS_VER}_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+            echo "${GITLEAKS_SHA}  /tmp/gitleaks.tar.gz" | sha256sum -c -
+            tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+            chmod +x /tmp/gitleaks
+            export PATH="/tmp:${PATH}"
+          fi
+          gitleaks version
+          gitleaks git --no-banner --redact --verbose .
 
   python-quality:
     runs-on: ubuntu-latest
