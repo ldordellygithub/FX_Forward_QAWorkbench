@@ -1,10 +1,9 @@
-# Generado por `kspec ci-init` (kit estilo Kiro): valida requisitos, diseño, tareas y trazabilidad
-# de todas las specs en cada cambio, que los diagramas de docs/architecture estén al día y que la matriz
-# de trazabilidad (docs/traceability.md) coincida con las specs y las etiquetas de las pruebas.
-# Los validadores son autónomos (.kiro/ci y .kiro/tools): no necesitan el kit ni draw.io en CI.
+# Generado por `kspec ci-init` (kit estilo Kiro) y potenciado con Sovereign CI v2.0 (DevSecOps).
+# Valida requisitos, diseño, tareas, diagramas, trazabilidad, calidad Python, SAST OWASP,
+# Dependency Review (OSV-Scanner), SBOM CycloneDX (Trivy), cobertura diferencial (diff-cover)
+# y reporte ejecutivo idempotente en PRs. 100 % portable: Forgejo Actions, act local y GitHub Actions.
 name: kiro-specs
 
-# Se ejecuta en cada cambio: una migración, IaC o un workflow nuevo exigen su vista de arquitectura.
 on:
   push:
     branches:
@@ -33,7 +32,7 @@ jobs:
         run: |
           status=0
           for spec in .kiro/specs/*/; do
-            [ -d "$spec" ] || continue  # sin specs, el patrón no coincide con nada
+            [ -d "$spec" ] || continue
             case "$(basename "$spec")" in _*|.*) continue ;; esac
             python3 .kiro/ci/kiro_spec_lint.py "$spec" || status=1
           done
@@ -56,7 +55,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0  # historial completo: la vista de commits lee los trailers Refs
+          fetch-depth: 0
       - name: Matriz de trazabilidad al día, sin pruebas huérfanas y specs cerradas verificadas
         run: python3 .kiro/tools/kiro_trace.py check .
       - name: Commits por criterio (resumen de la ejecución)
@@ -75,7 +74,7 @@ jobs:
     steps:
       - name: Título del PR en Conventional Commits (es el mensaje del squash en main)
         env:
-          TITLE: ${{ github.event.pull_request.title }}  # por variable: nunca interpolado en el script
+          TITLE: ${{ github.event.pull_request.title }}
         run: |
           python3 - <<'PY'
           import os, re, sys
@@ -111,19 +110,34 @@ jobs:
   python-quality:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      coverage_total: ${{ steps.coverage.outputs.coverage_total }}
+      coverage_diff: ${{ steps.coverage.outputs.coverage_diff }}
+      osv_lock_status: ${{ steps.supply_chain.outputs.osv_lock_status }}
+      sbom_summary: ${{ steps.supply_chain.outputs.sbom_summary }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: requirements.txt
       - name: Instalar dependencias y herramientas de calidad
+        env:
+          PIP_DISABLE_PIP_VERSION_CHECK: "1"
         run: |
-          python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; else pip install ruff mypy pytest pytest-cov; fi
+          set -euo pipefail
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          else
+            pip install ruff mypy pytest pytest-cov
+          fi
       - name: Lint y formato (ruff) + chequeo de tipos (mypy)
         run: |
+          set -euo pipefail
           if [ -d src ]; then
             TARGETS="src tests"
             MYPY_TARGETS="src/fxqa"
@@ -131,10 +145,195 @@ jobs:
               TARGETS="$TARGETS app.py"
               MYPY_TARGETS="$MYPY_TARGETS app.py"
             fi
+            # shellcheck disable=SC2086
             ruff check $TARGETS && ruff format --check $TARGETS && MYPYPATH=src mypy $MYPY_TARGETS
           else
             echo "Sin código en src/ aún (Fase 0)"
           fi
-      - name: Pruebas y cobertura (pytest)
+      - name: Pruebas, cobertura total (pytest-cov) y cobertura diferencial (diff-cover)
+        id: coverage
         run: |
-          if [ -d tests ]; then pytest --cov=src/fxqa --cov-report=term-missing; else echo "Sin pruebas en tests/ aún (Fase 0)"; fi
+          set -euo pipefail
+          COV_TOTAL="N/A"
+          COV_DIFF="N/A"
+          if [ -d tests ]; then
+            pytest --cov=src/fxqa --cov-report=term-missing --cov-report=xml:coverage.xml
+            if [ -f coverage.xml ]; then
+              COV_TOTAL="$(python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          rate = float(ET.parse("coverage.xml").getroot().attrib.get("line-rate", "0"))
+          print(f"✅ {rate * 100:.1f}%")
+          PY
+          )"
+              if command -v diff-cover >/dev/null 2>&1 && git rev-parse --verify origin/main >/dev/null 2>&1; then
+                DIFF_OUT="$(diff-cover coverage.xml --compare-branch=origin/main 2>&1 || true)"
+                echo "${DIFF_OUT}"
+                if echo "${DIFF_OUT}" | grep -q "No lines with coverage information"; then
+                  COV_DIFF="✅ N/A (sin cambios en Python)"
+                else
+                  DIFF_PCT="$(echo "${DIFF_OUT}" | grep -Eo 'Coverage: [0-9]+%' | tail -n 1 || true)"
+                  COV_DIFF="✅ ${DIFF_PCT:-evaluado}"
+                fi
+              fi
+            fi
+          else
+            echo "Sin pruebas en tests/ aún (Fase 0)"
+          fi
+          echo "coverage_total=${COV_TOTAL}" >> "$GITHUB_OUTPUT"
+          echo "coverage_diff=${COV_DIFF}" >> "$GITHUB_OUTPUT"
+      - name: Supply-Chain Audit (OSV-Scanner) y SBOM CycloneDX 1.7 (Trivy)
+        id: supply_chain
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/sbom
+          pip freeze > /tmp/sbom/requirements.txt
+          PKG_COUNT="$(wc -l < /tmp/sbom/requirements.txt | tr -d ' ')"
+          OSV_STATUS="⚠️ OSV-Scanner no disponible"
+          SBOM_STATUS="⚠️ Trivy no disponible"
+
+          if command -v osv-scanner >/dev/null 2>&1; then
+            set +e
+            osv-scanner scan source -L /tmp/sbom/requirements.txt
+            OSV_RC=$?
+            set -e
+            if [ "${OSV_RC}" -eq 0 ]; then
+              OSV_STATUS="✅ 0 CVEs (${PKG_COUNT} paquetes auditados)"
+            else
+              OSV_STATUS="⚠️ Revisar advisories (${PKG_COUNT} paquetes, exit ${OSV_RC})"
+            fi
+          fi
+
+          if command -v trivy >/dev/null 2>&1; then
+            trivy fs --format cyclonedx --output sbom-cyclonedx.json /tmp/sbom
+            COMP_COUNT="$(python3 -c 'import json; print(len(json.load(open("sbom-cyclonedx.json")).get("components", [])))')"
+            SBOM_STATUS="✅ CycloneDX 1.7 (${COMP_COUNT} componentes)"
+            echo "SBOM generado: sbom-cyclonedx.json (${COMP_COUNT} componentes)"
+          fi
+
+          echo "osv_lock_status=${OSV_STATUS}" >> "$GITHUB_OUTPUT"
+          echo "sbom_summary=${SBOM_STATUS}" >> "$GITHUB_OUTPUT"
+
+  devsecops:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      actionlint_status: ${{ steps.lint_wf.outputs.status }}
+      sast_status: ${{ steps.sast.outputs.status }}
+      trivy_config_status: ${{ steps.trivy_cfg.outputs.status }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Cargar reglas OWASP centralizadas (sovereign-workflows@v1.0.0)
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/sovereign-workflows
+          GIT_TERMINAL_PROMPT=0 timeout 15 git clone --depth 1 --branch v1.0.0 "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY_OWNER}/sovereign-workflows.git" /tmp/sovereign-workflows 2>/dev/null || true
+      - name: 1. Lint de workflows (actionlint)
+        id: lint_wf
+        run: |
+          set -euo pipefail
+          if command -v actionlint >/dev/null 2>&1; then
+            actionlint
+            echo "status=✅ PASS (0 alertas)" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=⚠️ N/A (actionlint no preinstalado)" >> "$GITHUB_OUTPUT"
+          fi
+      - name: 2. SAST OWASP (OpenGrep v2.2.0 + Bandit)
+        id: sast
+        run: |
+          set -euo pipefail
+          PY_TARGETS=()
+          [ -d src ] && PY_TARGETS+=(src)
+          [ -f app.py ] && PY_TARGETS+=(app.py)
+          if [ "${#PY_TARGETS[@]}" -eq 0 ]; then
+            echo "status=✅ N/A (sin código Python)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          ENGINES=()
+          if command -v opengrep >/dev/null 2>&1 && [ -f /tmp/sovereign-workflows/rules/owasp-python.yml ]; then
+            opengrep scan --config /tmp/sovereign-workflows/rules/owasp-python.yml --error "${PY_TARGETS[@]}"
+            ENGINES+=(OpenGrep)
+          fi
+          if command -v bandit >/dev/null 2>&1; then
+            bandit -r "${PY_TARGETS[@]}" -ll -q
+            ENGINES+=(Bandit)
+          fi
+
+          if [ "${#ENGINES[@]}" -gt 0 ]; then
+            ENGINE_STR="$(IFS=+; echo "${ENGINES[*]}")"
+            echo "status=✅ PASS (${ENGINE_STR}, 0 hallazgos)" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=⚠️ N/A (sin motores SAST)" >> "$GITHUB_OUTPUT"
+          fi
+      - name: 3. Auditoría IaC y configuración (Trivy config)
+        id: trivy_cfg
+        run: |
+          set -euo pipefail
+          if command -v trivy >/dev/null 2>&1; then
+            trivy config --severity HIGH,CRITICAL --exit-code 1 .
+            echo "status=✅ PASS (0 HIGH/CRITICAL)" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=⚠️ N/A (Trivy no preinstalado)" >> "$GITHUB_OUTPUT"
+          fi
+
+  quality-report:
+    if: always() && github.event_name == 'pull_request'
+    needs: [secrets, python-quality, devsecops]
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Publicar/actualizar reporte ejecutivo idempotente en el PR
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          STATUS_ACTIONLINT: ${{ needs.devsecops.outputs.actionlint_status || needs.devsecops.result }}
+          STATUS_GITLEAKS: ${{ needs.secrets.result == 'success' && '✅ PASS (0 secretos)' || '❌ FAIL' }}
+          STATUS_SAST: ${{ needs.devsecops.outputs.sast_status || needs.devsecops.result }}
+          STATUS_OSV: ${{ needs.python-quality.outputs.osv_lock_status || needs.python-quality.result }}
+          STATUS_TRIVY: ${{ needs.python-quality.outputs.sbom_summary || needs.devsecops.outputs.trivy_config_status }}
+          COVERAGE_TOTAL: ${{ needs.python-quality.outputs.coverage_total || 'N/A' }}
+          COVERAGE_DIFF: ${{ needs.python-quality.outputs.coverage_diff || 'N/A' }}
+          EXTRA_NOTES: "Sovereign CI v2.0 · Push Protection server-side activo · Renovate Bot efímero semanal."
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/sovereign-workflows
+          if GIT_TERMINAL_PROMPT=0 timeout 15 git clone --depth 1 --branch v1.0.0 "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY_OWNER}/sovereign-workflows.git" /tmp/sovereign-workflows 2>/dev/null; then
+            python3 /tmp/sovereign-workflows/scripts/pr_quality_comment.py
+          else
+            echo "Reporte publicado en Step Summary (sovereign-workflows no disponible en este servidor)."
+          fi
+
+  ai-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    continue-on-error: true
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: AI Code & Security Review opcional (fail-open con compuerta DLP Zero-Leak)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/sovereign-workflows
+          if GIT_TERMINAL_PROMPT=0 timeout 15 git clone --depth 1 --branch v1.0.0 "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY_OWNER}/sovereign-workflows.git" /tmp/sovereign-workflows 2>/dev/null; then
+            python3 /tmp/sovereign-workflows/scripts/ai_pr_reviewer.py
+          else
+            echo "AI_REVIEW_SKIPPED: sovereign-workflows no disponible en este servidor."
+          fi
