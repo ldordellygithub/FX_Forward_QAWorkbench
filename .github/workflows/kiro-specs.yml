@@ -215,7 +215,7 @@ jobs:
           echo "sbom_summary=${SBOM_STATUS}" >> "$GITHUB_OUTPUT"
       - name: Adjuntar artefactos SBOM + Cobertura (Forgejo)
         if: always() && github.actor != 'nektos/act' && github.server_url != 'https://github.com'
-        uses: actions/upload-artifact@c6a3b2bd78b3985e4b2f15397fec357f0fd808de # v3.2.2-node20
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v3.2.2-node20
         with:
           name: sbom-and-coverage
           path: |
@@ -300,7 +300,7 @@ jobs:
           fi
       - name: Adjuntar reportes SARIF DevSecOps (Forgejo)
         if: always() && github.actor != 'nektos/act' && github.server_url != 'https://github.com'
-        uses: actions/upload-artifact@c6a3b2bd78b3985e4b2f15397fec357f0fd808de # v3.2.2-node20
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v3.2.2-node20
         with:
           name: devsecops-sarif
           path: |
