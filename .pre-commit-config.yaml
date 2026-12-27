@@ -27,6 +27,14 @@ repos:
     hooks:
       - id: gitleaks
 
+  # Segunda línea de defensa: gitleaks también en pre-push para bloquear
+  # secretos antes de que salgan del cliente, incluso si se saltó pre-commit.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+        stages: [pre-push]
+
   - repo: https://github.com/compilerla/conventional-pre-commit
     rev: v4.4.0
     hooks:
